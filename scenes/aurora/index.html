@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aurora · WebGPU · Three.js · TSL</title>
+<style>
+  :root { --ink: #eaf2ef; --accent: #7affc0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #02030a; }
+  body { font-family: -apple-system, system-ui, sans-serif; color: var(--ink); }
+  canvas { display: block; touch-action: none; position: fixed; inset: 0; }
+
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background:
+      radial-gradient(120% 90% at 50% 38%, transparent 42%, rgba(0,0,0,.42) 78%, rgba(0,0,0,.66) 100%),
+      linear-gradient(to bottom, transparent 56%, rgba(0,0,0,.44) 100%);
+  }
+
+  #ui {
+    position: fixed; top: 24px; left: 24px; z-index: 4; padding: 6px;
+    border-radius: 26px; background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.07);
+    opacity: 0; transform: translateY(14px);
+    transition: opacity 1s cubic-bezier(.22,.61,.26,1), transform 1s cubic-bezier(.22,.61,.26,1);
+  }
+  #ui.visible { opacity: 1; transform: none; }
+  .core {
+    width: 300px; padding: 22px; border-radius: 20px;
+    background: rgba(8, 11, 16, .55);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: rgba(234,242,239,.5); margin: 0 0 6px; }
+  h1 { font-size: 21px; font-weight: 500; margin: 0 0 4px; letter-spacing: .01em; }
+  .sub { font-family: ui-monospace, Menlo, monospace; font-size: 9px; color: rgba(234,242,239,.42); margin: 0 0 18px; line-height: 1.6; }
+  .field + .field { margin-top: 15px; }
+  .line { display: flex; justify-content: space-between; align-items: baseline; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(234,242,239,.5); margin-bottom: 7px; }
+  .line b { color: var(--ink); font-weight: 400; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.18); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(122,255,192,.6); transition: transform .18s cubic-bezier(.22,.61,.26,1); }
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.25); }
+  input[type=range]::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.18); }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(122,255,192,.6); }
+  input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+  #drift { font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: .16em; padding: 5px 13px; border-radius: 999px; cursor: pointer; color: rgba(234,242,239,.5); background: transparent; border: 1px solid rgba(255,255,255,.14); transition: color .4s, background .4s, border-color .4s, transform .18s; }
+  #drift.active { color: #d6ffee; background: rgba(122,255,192,.16); border-color: rgba(122,255,192,.45); }
+  #drift:active { transform: scale(.96); }
+  #drift:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #fps { font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: .14em; color: rgba(234,242,239,.45); }
+
+  #hint { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 3; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: rgba(234,242,239,.28); pointer-events: none; }
+
+  #loader { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 12px; text-align: center; background: #02030a; transition: opacity .9s cubic-bezier(.22,.61,.26,1); }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #loader .eyebrow { margin: 0; }
+  #loader-title { font-size: 22px; letter-spacing: .4em; font-weight: 500; }
+  #bar { width: 168px; height: 2px; margin: 2px auto; background: rgba(255,255,255,.12); overflow: hidden; border-radius: 2px; }
+  #bar i { display: block; width: 38%; height: 100%; background: var(--accent); animation: sweep 1.5s ease-in-out infinite; }
+  @keyframes sweep { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+  #loader-status, #loader-note { font-family: ui-monospace, Menlo, monospace; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: rgba(234,242,239,.45); max-width: 320px; margin: 0 auto; line-height: 1.8; }
+  #loader-note { text-transform: none; letter-spacing: .02em; }
+  #loader.error #bar { display: none; }
+  #loader.error #loader-title { color: #ff8a70; letter-spacing: .24em; }
+
+  @media (max-width: 768px) {
+    #ui { top: 14px; left: 14px; right: 14px; }
+    .core { width: auto; }
+    #hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <div id="ui">
+    <div class="core">
+      <p class="eyebrow">Realtime aurora</p>
+      <h1>AURORA</h1>
+      <p class="sub">Magnetospheric curtains · procedural starfield · spectral emission</p>
+
+      <div class="field">
+        <div class="line"><span>Activity</span><b id="activity-label">ACTIVE</b></div>
+        <input id="activity" type="range" min="0" max="100" value="32" aria-label="Aurora activity" />
+      </div>
+      <div class="field">
+        <div class="line"><span>Altitude</span><b id="altitude-value">50</b></div>
+        <input id="altitude" type="range" min="0" max="100" value="50" aria-label="Curtain altitude" />
+      </div>
+      <div class="field">
+        <div class="line"><span>Stars</span><b id="stars-value">70</b></div>
+        <input id="stars" type="range" min="0" max="100" value="70" aria-label="Star brightness" />
+      </div>
+
+      <div class="foot">
+        <button id="drift" class="active" type="button" aria-pressed="true">DRIFT</button>
+        <span id="fps">-- FPS</span>
+      </div>
+    </div>
+  </div>
+
+  <p id="hint">Drag to orbit — scroll to zoom</p>
+
+  <div id="loader">
+    <p class="eyebrow">WebGPU · Three.js · TSL</p>
+    <div id="loader-title">AURORA</div>
+    <div id="bar"><i></i></div>
+    <div id="loader-status">Initializing renderer…</div>
+    <div id="loader-note"></div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.webgpu.js",
+      "three/webgpu": "./vendor/three.webgpu.js",
+      "three/tsl": "./vendor/three.tsl.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

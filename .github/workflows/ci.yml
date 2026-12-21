@@ -16,6 +16,7 @@ jobs:
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,8 +26,16 @@ jobs:
         os: [ubuntu-latest]
         node: ['20', '22', '24']
         include:
+          # Informational. macOS runners on this account are not reliably
+          # available — every attempt so far has sat in the queue until it was
+          # cancelled, with no step ever running — and runner scarcity is not a
+          # reason to call the build broken. The code paths that are macOS-only
+          # (system wallpaper discovery, the System Settings hand-off) are not
+          # exercised by the test suite anyway; they are verified by hand on a
+          # real Mac, which is what docs/verification.md records.
           - os: macos-latest
             node: '22'
+            optional: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
