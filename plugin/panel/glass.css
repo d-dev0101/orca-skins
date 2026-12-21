@@ -1,0 +1,361 @@
+/*
+ * Liquid glass, written here rather than taken from a library.
+ *
+ * The look is modelled on bilalgursen/liquid-glass (MIT,
+ * https://liquidglass.onemorethink.dev). None of its code is used: it is React
+ * 19 + Tailwind v4 + a shadcn registry + @ui-sdk, consumed through a bundler,
+ * and an Orca panel has no build step and cannot import bare packages. A style
+ * is not copyrightable; an implementation is. So this is ours.
+ *
+ * The rule that governs every number below: the wallpaper is the point, this
+ * is the garnish. A video is already decoding behind the window, so:
+ *   - backdrop-filter only ever covers the panel's own small surfaces, never
+ *     a full-window layer;
+ *   - the specular sheen is one shared WebGL canvas that stops when nothing
+ *     moves (see glass.js), not an animation per element;
+ *   - [data-glass="plain"] drops every blur, the canvas and the particles, and
+ *     is what eco mode and prefers-reduced-motion get.
+ */
+
+:root {
+  --g-radius: 18px;
+  --g-radius-sm: 11px;
+  /* Transitions: 300–500 ms on a long ease. No bounce, no overshoot: this sits
+     beside code and a springy control pulls the eye. */
+  --g-ease: cubic-bezier(0.22, 0.61, 0.26, 1);
+  --g-fast: 180ms var(--g-ease);
+  --g-slow: 420ms var(--g-ease);
+
+  --g-tint: 255, 255, 255;
+  --g-ink: var(--orca-foreground, #e8eef6);
+  --g-muted: color-mix(in srgb, var(--g-ink) 58%, transparent);
+  --g-accent: var(--orca-primary, #5fd3d6);
+  --g-surface: color-mix(in srgb, var(--orca-card, #0d1520) 62%, transparent);
+  --g-surface-strong: color-mix(in srgb, var(--orca-card, #0d1520) 82%, transparent);
+  --g-hairline: color-mix(in srgb, var(--g-ink) 16%, transparent);
+}
+
+/* Light themes need a brighter glass or the panel reads as a grey smear over a
+   bright wallpaper. Both bases are tuned, not just inverted. */
+html.light {
+  --g-tint: 255, 255, 255;
+  --g-surface: color-mix(in srgb, var(--orca-card, #f4f7fb) 66%, transparent);
+  --g-surface-strong: color-mix(in srgb, var(--orca-card, #f4f7fb) 86%, transparent);
+  --g-hairline: color-mix(in srgb, var(--g-ink) 14%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--orca-font-sans, -apple-system, system-ui, sans-serif);
+  color: var(--g-ink);
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* The shared sheen canvas. One context for the whole panel, pinned behind
+   everything, and idle whenever nothing is animating. */
+#sheen {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.85;
+  mix-blend-mode: screen;
+  transition: opacity var(--g-slow);
+}
+html.light #sheen { mix-blend-mode: soft-light; opacity: 0.7; }
+[data-glass="plain"] #sheen { display: none; }
+
+.shell { position: relative; z-index: 1; padding: 14px 13px 22px; }
+
+/* ---- the glass surface ------------------------------------------------- */
+
+.glass {
+  position: relative;
+  border-radius: var(--g-radius);
+  background: var(--g-surface);
+  /* Small area only. A full-window blur is the single most expensive thing a
+     panel can ask a compositor for, and it would fight the wallpaper. */
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    0 1px 0 0 rgba(var(--g-tint), 0.14) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.16) inset,
+    0 10px 30px -18px rgba(0, 0, 0, 0.7);
+  isolation: isolate;
+}
+[data-glass="plain"] .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--g-surface-strong);
+}
+
+/* Fresnel rim: a glass edge catches more light where it curves away, so the
+   border is a gradient that is brightest top-left and bottom-right, drawn as a
+   masked ring rather than a flat 1px border. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    145deg,
+    rgba(var(--g-tint), 0.44) 0%,
+    rgba(var(--g-tint), 0.06) 32%,
+    rgba(var(--g-tint), 0.03) 64%,
+    rgba(var(--g-tint), 0.3) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* A soft bloom that sits just inside the top edge, like light pooling under a
+   curved surface. Static: it costs one paint and never animates. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto;
+  height: 38%;
+  border-radius: inherit;
+  background: radial-gradient(
+    120% 100% at 30% -10%,
+    rgba(var(--g-tint), 0.16) 0%,
+    rgba(var(--g-tint), 0.05) 42%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.card { padding: 14px 15px; margin-bottom: 11px; }
+
+/* ---- type -------------------------------------------------------------- */
+
+.eyebrow {
+  font-family: var(--orca-font-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--g-muted);
+  margin: 0 0 3px;
+}
+h1 { font-size: 16px; font-weight: 550; margin: 0 0 2px; letter-spacing: 0.01em; }
+h2 { font-size: 12.5px; font-weight: 550; margin: 0 0 9px; letter-spacing: 0.01em; }
+.sub { font-size: 11px; color: var(--g-muted); margin: 0; }
+.mono { font-family: var(--orca-font-mono, ui-monospace, Menlo, monospace); }
+
+/* ---- controls ---------------------------------------------------------- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--g-ink);
+  background: color-mix(in srgb, var(--g-ink) 9%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    0 1px 0 0 rgba(var(--g-tint), 0.2) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.18) inset;
+  cursor: pointer;
+  /* The press itself: a long settle, never a bounce. */
+  transition: transform var(--g-fast), background var(--g-slow), box-shadow var(--g-slow), opacity var(--g-fast);
+}
+[data-glass="plain"] .btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--g-ink) 14%, transparent); }
+.btn:active:not(:disabled) { transform: scale(0.965); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--g-accent); outline-offset: 2px; }
+.btn.primary {
+  color: var(--orca-primary-foreground, #04161f);
+  background: color-mix(in srgb, var(--g-accent) 82%, transparent);
+}
+.btn.primary:hover:not(:disabled) { background: var(--g-accent); }
+.btn.small { min-height: 25px; font-size: 11px; padding: 0 10px; }
+
+/* ---- list -------------------------------------------------------------- */
+
+.rows { display: flex; flex-direction: column; gap: 7px; }
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 9px 7px 7px;
+  border-radius: var(--g-radius-sm);
+  background: color-mix(in srgb, var(--g-ink) 5%, transparent);
+  overflow: hidden;
+  transition: background var(--g-slow), transform var(--g-fast);
+}
+.row:hover { background: color-mix(in srgb, var(--g-ink) 10%, transparent); }
+
+/* The refraction cue on hover: a bright band sweeps once across the row, the
+   way light crosses a lens edge. One transform, 520 ms, then it stops. */
+.row::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    102deg,
+    transparent 38%,
+    rgba(var(--g-tint), 0.14) 48%,
+    rgba(var(--g-tint), 0.3) 51%,
+    rgba(var(--g-tint), 0.14) 54%,
+    transparent 64%
+  );
+  transform: translateX(-62%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 520ms var(--g-ease), opacity 260ms var(--g-ease);
+}
+.row:hover::after { transform: translateX(62%); opacity: 1; }
+[data-glass="plain"] .row::after { display: none; }
+
+.thumb {
+  width: 62px;
+  height: 38px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--g-accent) 28%, transparent), color-mix(in srgb, var(--g-ink) 10%, transparent));
+  box-shadow: 0 0 0 1px var(--g-hairline) inset;
+  display: block;
+}
+.thumb.placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--g-muted);
+}
+
+.row .name { font-size: 12px; min-width: 0; }
+.row .name b { font-weight: 550; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .name span { color: var(--g-muted); font-size: 10.5px; }
+
+.tag {
+  font-family: var(--orca-font-mono, ui-monospace, Menlo, monospace);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--g-muted);
+  box-shadow: 0 0 0 1px var(--g-hairline) inset;
+  white-space: nowrap;
+}
+.tag.on { color: var(--g-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--g-accent) 45%, transparent) inset; }
+.tag.busy { color: var(--orca-foreground); }
+
+/* ---- slider ------------------------------------------------------------ */
+
+.field { margin: 11px 0 0; }
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--orca-font-mono, ui-monospace, Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--g-muted);
+  margin-bottom: 6px;
+}
+.field-head b { color: var(--g-ink); font-weight: 500; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--g-ink) 22%, transparent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--g-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--g-accent) 22%, transparent);
+  transition: transform var(--g-fast);
+}
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.22); }
+input[type="range"]::-moz-range-track { height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--g-ink) 22%, transparent); }
+input[type="range"]::-moz-range-thumb {
+  width: 12px; height: 12px; border: 0; border-radius: 50%;
+  background: var(--g-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--g-accent) 22%, transparent);
+}
+input[type="range"]:focus-visible { outline: 2px solid var(--g-accent); outline-offset: 4px; }
+
+/* ---- ocean preview ----------------------------------------------------- */
+
+.preview {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--g-radius-sm);
+  overflow: hidden;
+  background: #05070a;
+  box-shadow: 0 0 0 1px var(--g-hairline) inset;
+}
+.preview iframe { width: 100%; height: 100%; border: 0; display: block; }
+.preview .hint {
+  position: absolute;
+  left: 0; right: 0; bottom: 6px;
+  text-align: center;
+  font-family: var(--orca-font-mono, ui-monospace, Menlo, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+
+/* ---- progress ---------------------------------------------------------- */
+
+.progress { height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--g-ink) 16%, transparent); overflow: hidden; margin-top: 8px; }
+.progress > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--g-accent); transition: width var(--g-slow); }
+
+.note { font-size: 11px; color: var(--g-muted); margin: 9px 0 0; }
+.note.warn { color: var(--orca-destructive, #e0785f); }
+
+.toolbar { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.segmented { display: inline-flex; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--g-ink) 8%, transparent); gap: 2px; }
+.segmented button {
+  border: 0; background: transparent; color: var(--g-muted); font: inherit; font-size: 11px;
+  padding: 4px 11px; border-radius: 999px; cursor: pointer;
+  transition: background var(--g-slow), color var(--g-slow);
+}
+.segmented button[aria-pressed="true"] { background: color-mix(in srgb, var(--g-ink) 14%, transparent); color: var(--g-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .row::after { display: none; }
+  #sheen { display: none; }
+}

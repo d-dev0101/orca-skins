@@ -18,7 +18,7 @@ test('every way of asking for help prints usage and exits 0', () => {
   for (const args of [[], ['help'], ['-h'], ['--help'], ['list', '--help']]) {
     const result = run(...args)
     assert.equal(result.status, 0, `exit code for ${JSON.stringify(args)}`)
-    assert.match(result.stdout, /用法 \/ Usage:/, `usage for ${JSON.stringify(args)}`)
+    assert.match(result.stdout, /orca-skins list/, `usage for ${JSON.stringify(args)}`)
   }
 })
 

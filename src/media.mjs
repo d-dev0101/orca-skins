@@ -154,54 +154,145 @@ async function encodeUntilItFits(ffmpeg, inputArgs, filter, output, seconds, opt
  * Cut a seamless loop out of a longer video: the clip ends by cross-fading
  * back into its own first frames, so Orca's loop has no visible cut.
  */
+/**
+ * How close two frames of a clip are, in dB. Used to pick a loop point whose
+ * last frame lands back on its first.
+ */
+async function framePsnr(ffmpeg, source, timeA, timeB, extraInput = []) {
+  const dir = join(tmpdir(), `orca-skins-seam-${process.pid}-${Math.random().toString(36).slice(2)}`)
+  await mkdir(dir, { recursive: true })
+  try {
+    const grab = async (seconds, name) => {
+      const file = join(dir, name)
+      const { code } = await run(ffmpeg, [
+        '-hide_banner', '-loglevel', 'error', '-y', ...extraInput,
+        '-ss', seconds.toFixed(3), '-i', source,
+        '-frames:v', '1', '-vf', 'scale=480:-2', '-update', '1', file,
+      ])
+      return code === 0 ? file : null
+    }
+    const [a, b] = await Promise.all([grab(timeA, 'a.png'), grab(timeB, 'b.png')])
+    if (!a || !b) return null
+    const { stderr } = await run(ffmpeg, ['-hide_banner', '-i', a, '-i', b, '-lavfi', 'psnr', '-f', 'null', '-'])
+    const match = /average:([0-9.]+|inf)/i.exec(stderr)
+    if (!match) return null
+    return match[1] === 'inf' ? Infinity : Number(match[1])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Pick the loop length whose end frame is closest to its start frame.
+ * A cross-fade hides a small mismatch; it cannot hide a big one, so it is
+ * worth a short search before encoding anything.
+ */
+async function bestLoopLength(ffmpeg, source, { start, fade, target, available, extraInput, onProgress }) {
+  const candidates = []
+  for (let delta = -4; delta <= 4; delta += 1) {
+    const duration = target + delta * 1.0
+    if (duration < 20) continue
+    if (start + duration + fade + 0.5 > available) continue
+    candidates.push(Number(duration.toFixed(3)))
+  }
+  if (candidates.length < 2) return { duration: target, psnr: null, searched: 0 }
+  let best = { duration: target, psnr: -Infinity }
+  for (const duration of candidates) {
+    const psnr = await framePsnr(ffmpeg, source, start + fade, start + duration, extraInput)
+    if (psnr !== null && psnr > best.psnr) best = { duration, psnr }
+  }
+  onProgress?.(`循环点 / loop point: ${best.duration}s, 首尾差 ${best.psnr === Infinity ? 'inf' : best.psnr?.toFixed(1)} dB`)
+  return { ...best, searched: candidates.length }
+}
+
+/**
+ * Cut a seamless loop out of a longer video: the clip ends by cross-fading
+ * back into its own first frames, so Orca's loop has no visible cut.
+ *
+ * `slowdown` stretches time. Rather than duplicating frames, the output frame
+ * rate is divided by the same factor, so every source frame maps to exactly one
+ * output frame and nothing judders.
+ */
 export async function loopFromVideo(source, output, options = {}) {
   const ffmpeg = await requireFfmpeg()
   const profile = options.profile ?? VIDEO_TARGET
   const onProgress = options.onProgress ?? (() => {})
   const remote = /^https?:\/\//i.test(source)
+  const reconnect = remote ? ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10'] : []
 
+  const slowdown = Math.max(1, Math.min(2.5, options.slowdown ?? 1))
   const info = options.probe ?? await probe(source)
   const { width, height } = fitBox(info.width, info.height, profile)
-  const available = info.seconds && info.seconds > 4 ? info.seconds : (profile.seconds ?? 30) + 4
+  const sourceSeconds = info.seconds && info.seconds > 4 ? info.seconds : (profile.seconds ?? 30) + 4
+  const available = sourceSeconds * slowdown
 
   // A long, gentle cross-fade. This is a wallpaper behind code, not a trailer:
   // the seam has to be invisible and nothing may ever cut.
   const fade = Math.min(3, Math.max(1.2, available / 24))
-  const duration = Math.min(options.seconds ?? profile.seconds ?? 30, Math.max(6, available - fade - 0.5))
+  const target = Math.min(options.seconds ?? profile.seconds ?? 30, Math.max(6, available - fade - 0.5))
   // Take the middle of the clip. Openings and endings are where fades and
   // camera settles live; the middle is the steadiest part of a shot.
-  const start = Math.max(0, (available - duration - fade) / 2)
+  const start = Math.max(0, (available - target - fade) / 2)
 
-  const scale = [
+  // Searching costs a handful of single-frame decodes. Over HTTP each one is a
+  // fresh range request into a 300 MB original, so remote sources get the
+  // middle of the clip and rely on the cross-fade.
+  const chosen = remote
+    ? { duration: target, psnr: null, searched: 0 }
+    : await bestLoopLength(ffmpeg, source, {
+      start: start / slowdown, fade: fade / slowdown, target: target / slowdown,
+      available: sourceSeconds, extraInput: [], onProgress,
+    }).then(result => ({ ...result, duration: result.duration * slowdown }))
+  const duration = chosen.duration
+
+  const outFps = Math.max(12, Math.round(Math.min(profile.fps ?? VIDEO_TARGET.fps, VIDEO_TARGET.fps) / slowdown))
+  const chain = [
+    slowdown > 1 ? `setpts=${slowdown.toFixed(4)}*PTS` : null,
     `scale=${width}:${height}:force_original_aspect_ratio=increase`,
     `crop=${width}:${height}`,
-    `fps=${Math.min(profile.fps ?? VIDEO_TARGET.fps, VIDEO_TARGET.fps)}`,
+    `fps=${outFps}`,
     'format=yuv420p',
-  ].join(',')
+  ].filter(Boolean).join(',')
+  // The last frame of an xfade is still a few percent of the outgoing clip, and
+  // on a glittering surface that residue is exactly what makes a loop visible.
+  // Blending for `fade - hold` leaves `hold` seconds of pure head at the end,
+  // so the clip finishes on real frames that run straight into its own start.
+  const hold = Math.min(0.4, fade / 4)
+  const blend = Math.max(0.3, fade - hold)
   const filter = [
-    `[0:v]${scale},split=3[s0][s1][s2]`,
+    `[0:v]${chain},split=3[s0][s1][s2]`,
     `[s0]trim=start=${fade.toFixed(3)}:end=${duration.toFixed(3)},setpts=PTS-STARTPTS[body]`,
-    `[s1]trim=start=${duration.toFixed(3)}:end=${(duration + fade).toFixed(3)},setpts=PTS-STARTPTS[tail]`,
+    `[s1]trim=start=${duration.toFixed(3)}:end=${(duration + blend).toFixed(3)},setpts=PTS-STARTPTS[tail]`,
     `[s2]trim=start=0:end=${fade.toFixed(3)},setpts=PTS-STARTPTS[head]`,
-    `[tail][head]xfade=transition=fade:duration=${fade.toFixed(3)}:offset=0[seam]`,
+    `[tail][head]xfade=transition=fade:duration=${blend.toFixed(3)}:offset=0[seam]`,
     '[body][seam]concat=n=2:v=1:a=0[v]',
   ].join(';')
 
   // Seek before -i so a remote source only pulls the bytes it needs, and cap
-  // the read so ffmpeg never walks the rest of a 300 MB original.
+  // the read so ffmpeg never walks the rest of a 300 MB original. Both are in
+  // source time, which is output time divided by the slowdown.
   const inputArgs = [
     '-probesize', '200M', '-analyzeduration', '200M',
-    ...(remote ? ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10'] : []),
-    '-ss', start.toFixed(3),
-    '-t', (duration + fade + 0.5).toFixed(3),
+    ...reconnect,
+    '-ss', (start / slowdown).toFixed(3),
+    '-t', ((duration + fade + 0.5) / slowdown).toFixed(3),
     '-i', source,
   ]
   const result = await encodeUntilItFits(ffmpeg, inputArgs, filter, output, duration, {
-    profile,
+    profile: { ...profile, fps: outFps },
     onEncodeProgress: options.onEncodeProgress,
   })
   onProgress(`编码完成 / encoded ${(result.bytes / 1024 / 1024).toFixed(2)} MB`)
-  return { ...result, width, height, seconds: Number(duration.toFixed(2)), start: Number(start.toFixed(2)) }
+  return {
+    ...result,
+    width,
+    height,
+    seconds: Number(duration.toFixed(2)),
+    start: Number(start.toFixed(2)),
+    slowdown,
+    fps: outFps,
+    loopPoint: chosen,
+  }
 }
 
 /** Extract every still packed into a multi-image HEIC (Apple dynamic desktops). */

@@ -34,6 +34,10 @@ function normalizeSkin(raw, dir, origin) {
     credit: raw.credit ?? null,
     bases: raw.bases ?? ['dark'],
     background: { opacity: 0.6, size: 'cover', position: 'center', ...(raw.background ?? {}) },
+    // Stretch time for footage that moves faster than the pace budget. The
+    // output frame rate is divided by the same factor, so no frame is ever
+    // duplicated and nothing judders. See docs/pacing.md.
+    slowdown: Number(raw.slowdown) > 1 ? Math.min(2.5, Number(raw.slowdown)) : 1,
     tokens: raw.tokens ?? null,
     source: raw.source ?? { kind: 'bundled' },
     enabled: raw.enabled !== false,
@@ -79,7 +83,8 @@ function cacheKeyFor(skin, sourcePath, info, profile) {
       mtime: Math.round(info?.mtimeMs ?? 0),
       background: skin.background,
       profile: profile ? { id: profile.id, width: profile.width, fps: profile.fps, seconds: profile.seconds, video: profile.video } : null,
-      version: 4,
+      slowdown: skin.slowdown ?? 1,
+      version: 5,
     }))
     .digest('hex')
     .slice(0, 16)
@@ -145,7 +150,7 @@ export async function materialize(skin, options = {}) {
     await makePoster(resolved.path, poster)
   } else {
     onProgress(`转码循环视频 / encoding loop: ${resolved.name}`)
-    const result = await loopFromVideo(resolved.path, loop, { ...options, profile })
+    const result = await loopFromVideo(resolved.path, loop, { ...options, profile, slowdown: skin.slowdown })
     hasVideo = true
     detail = result
     await makePoster(loop, poster, { seconds: Math.min(1, (result.seconds ?? 2) / 3) })

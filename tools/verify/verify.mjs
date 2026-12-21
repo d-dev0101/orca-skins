@@ -18,7 +18,12 @@ import { tmpdir } from 'node:os'
 import { run, requireFfmpeg, probe } from '../../src/media.mjs'
 import { VIDEO_LIMITS } from '../../src/constants.mjs'
 import { paths } from '../../src/paths.mjs'
+import { measureMotion } from './pace.mjs'
 
+// Percent of frame width per second. The metric behind it is calibrated by
+// `tools/verify/calibrate.mjs` against clips with known motion; run that first
+// if a number here looks wrong, and never "fix" a wallpaper to satisfy a
+// measurement that has not been checked.
 const PACE_BUDGET_PERCENT = 2.0
 
 function arg(name, fallback) {
@@ -26,91 +31,59 @@ function arg(name, fallback) {
   return index > -1 ? process.argv[index + 1] : fallback
 }
 
-/** Raw grayscale frames at a low resolution, cheap enough to search by block. */
-async function grayFrames(ffmpeg, file, { width, height, fps }) {
-  const out = join(tmpdir(), `orca-skins-gray-${process.pid}-${Date.now()}.raw`)
-  const { code, stderr } = await run(ffmpeg, [
-    '-hide_banner', '-loglevel', 'error', '-y', '-i', file,
-    '-vf', `scale=${width}:${height},format=gray,fps=${fps}`,
-    '-f', 'rawvideo', '-pix_fmt', 'gray', out,
-  ])
-  if (code !== 0) throw new Error(`gray extract failed: ${stderr.trim()}`)
-  const bytes = await readFile(out)
-  await rm(out, { force: true })
-  const size = width * height
-  const frames = []
-  for (let offset = 0; offset + size <= bytes.length; offset += size) frames.push(bytes.subarray(offset, offset + size))
-  return frames
-}
-
-/** Mean absolute difference of frame b shifted by (dx, dy) against frame a. */
-function shiftedCost(a, b, width, height, dx, dy, border) {
-  let total = 0
-  let count = 0
-  for (let y = border; y < height - border; y += 1) {
-    const sy = y + dy
-    if (sy < 0 || sy >= height) continue
-    for (let x = border; x < width - border; x += 1) {
-      const sx = x + dx
-      if (sx < 0 || sx >= width) continue
-      total += Math.abs(a[y * width + x] - b[sy * width + sx])
-      count += 1
-    }
-  }
-  return count ? total / count : Infinity
-}
-
-/** Best integer shift between two frames, searched exhaustively in ±range. */
-function bestShift(a, b, width, height, range) {
-  let best = { dx: 0, dy: 0, cost: Infinity }
-  for (let dy = -range; dy <= range; dy += 1) {
-    for (let dx = -range; dx <= range; dx += 1) {
-      const cost = shiftedCost(a, b, width, height, dx, dy, range)
-      if (cost < best.cost) best = { dx, dy, cost }
-    }
-  }
-  return best
-}
-
-async function measurePace(ffmpeg, file) {
-  // Slow footage moves well under one cell per frame, so sampling frame to
-  // frame just reports zero. Sample `baseline` seconds apart instead and let
-  // the displacement accumulate into something measurable, then divide.
-  const width = 192
-  const height = 108
-  const baseline = 3
-  const frames = await grayFrames(ffmpeg, file, { width, height, fps: `1/${baseline}` })
-  if (frames.length < 3) return null
-  const shifts = []
-  for (let index = 1; index < frames.length; index += 1) {
-    const shift = bestShift(frames[index - 1], frames[index], width, height, 20)
-    shifts.push(Math.hypot(shift.dx, shift.dy))
-  }
-  const mean = shifts.reduce((sum, value) => sum + value, 0) / shifts.length
-  const peak = Math.max(...shifts)
-  const toPercentPerSecond = cells => (cells / width) * 100 / baseline
-  return {
-    meanPercentPerSecond: Number(toPercentPerSecond(mean).toFixed(3)),
-    peakPercentPerSecond: Number(toPercentPerSecond(peak).toFixed(3)),
-    baselineSeconds: baseline,
-    samples: shifts.length,
-  }
-}
-
-/** PSNR of the last frame against the first: how visible the loop seam is. */
+/**
+ * How visible the loop seam is.
+ *
+ * An absolute PSNR is the wrong test: a glittering ocean differs by ~32 dB
+ * between *adjacent* frames, so 30 dB there is perfect and 40 dB is
+ * impossible, while a still gradient sits at 46 dB and 40 would be a jump.
+ * What matters is whether the wrap looks like one more ordinary frame step,
+ * so the seam is compared against the clip's own frame-to-frame baseline.
+ */
 async function measureSeam(ffmpeg, file, seconds) {
   const dir = join(tmpdir(), `orca-skins-seam-${process.pid}-${Date.now()}`)
   await mkdir(dir, { recursive: true })
   try {
-    const first = join(dir, 'first.png')
-    const last = join(dir, 'last.png')
-    await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vf', 'scale=640:-2', '-frames:v', '1', '-update', '1', first])
-    const tail = Math.max(0, seconds - 0.08)
-    // The very last decoded frame, not "about 0.1 s before the end".
-    await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vf', 'scale=640:-2', '-update', '1', last])
+    const grab = async (name, args) => {
+      const file_ = join(dir, name)
+      const { code } = await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', ...args, '-vf', 'scale=480:-2', '-update', '1', file_])
+      return code === 0 ? file_ : null
+    }
+    // Mean absolute difference of two frames, 0..255.
+    const delta = async (a, b) => {
+      const { stdout, stderr } = await run(ffmpeg, [
+        '-hide_banner', '-loglevel', 'error', '-i', a, '-i', b,
+        '-lavfi', 'blend=all_mode=difference,signalstats,metadata=print:file=-', '-f', 'null', '-',
+      ])
+      const match = /lavfi\.signalstats\.YAVG=([0-9.]+)/.exec(`${stdout}\n${stderr}`)
+      return match ? Number(match[1]) : null
+    }
+
+    const first = await grab('first.png', ['-i', file, '-frames:v', '1'])
+    const last = await grab('last.png', ['-i', file])
+    if (!first || !last) return { psnrDb: null, wrapDelta: null, baselineDelta: null, ratio: null }
+
     const { stderr } = await run(ffmpeg, ['-hide_banner', '-i', first, '-i', last, '-lavfi', 'psnr', '-f', 'null', '-'])
     const match = /average:([0-9.]+|inf)/i.exec(stderr)
-    return { psnrDb: match ? (match[1] === 'inf' ? Infinity : Number(match[1])) : null, at: Number(tail.toFixed(2)) }
+    const psnrDb = match ? (match[1] === 'inf' ? Infinity : Number(match[1])) : null
+
+    const wrapDelta = await delta(first, last)
+
+    // The clip's own ordinary step, sampled across its length.
+    const step = 1 / 24
+    const baselines = []
+    for (const at of [seconds * 0.2, seconds * 0.4, seconds * 0.6, seconds * 0.8]) {
+      const a = await grab(`a-${at.toFixed(2)}.png`, ['-ss', at.toFixed(3), '-i', file, '-frames:v', '1'])
+      const b = await grab(`b-${at.toFixed(2)}.png`, ['-ss', (at + step).toFixed(3), '-i', file, '-frames:v', '1'])
+      if (a && b) {
+        const value = await delta(a, b)
+        if (value !== null) baselines.push(value)
+      }
+    }
+    baselines.sort((x, y) => x - y)
+    const baselineDelta = baselines.length ? baselines[Math.floor(baselines.length / 2)] : null
+    const ratio = baselineDelta ? Number((wrapDelta / baselineDelta).toFixed(2)) : null
+    return { psnrDb, wrapDelta, baselineDelta, ratio }
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -161,7 +134,7 @@ async function verifyClip(ffmpeg, file, outDir) {
   const name = basename(join(file, '..')).replace(/\W+/g, '-')
   const [seam, pace, health] = await Promise.all([
     measureSeam(ffmpeg, file, info.seconds ?? 0),
-    measurePace(ffmpeg, file),
+    measureMotion(ffmpeg, file),
     measureHealth(ffmpeg, file),
   ])
   const sheet = await contactSheet(ffmpeg, file, join(outDir, `${name}.sheet.jpg`), info.seconds ?? 10)
@@ -173,11 +146,20 @@ async function verifyClip(ffmpeg, file, outDir) {
     withinDuration: (info.seconds ?? 0) * 1000 <= VIDEO_LIMITS.maxDurationMs,
     atLeastThirtySeconds: (info.seconds ?? 0) >= 29.5,
     fpsAtMostThirty: fps > 0 && fps <= 30.5,
-    seamIsInvisible: (seam.psnrDb ?? 0) >= 30,
+    // The wrap must read as one more ordinary frame step, not a cut. A
+    // cross-fade within 3x the clip's own frame-to-frame change is a dissolve
+    // nobody notices. Very still footage needs the second clause: when the
+    // ordinary step is a fifth of a level, even a flawless dissolve is a large
+    // multiple of it, while the absolute change stays far below anything an
+    // eye can catch. 1.5 of 255 is 0.6% — well inside that.
+    seamIsInvisible: seam.ratio === null
+      ? false
+      : seam.ratio <= 3 || (seam.wrapDelta ?? Infinity) <= 1.5,
     noBlackFrames: health.blackFrames === 0,
     // A hard cut shows as a large mean-absolute luma jump between frames.
     noCuts: health.maxFrameDelta === null ? true : health.maxFrameDelta < 12,
-    paceIsCalm: pace ? pace.meanPercentPerSecond <= PACE_BUDGET_PERCENT : false,
+    // Translation when it is trustworthy, local motion when it is not.
+    paceIsCalm: (pace.translationPercentPerSecond ?? pace.localPercentPerSecond ?? Infinity) <= PACE_BUDGET_PERCENT,
   }
   return {
     file,
@@ -222,7 +204,12 @@ async function main() {
     const result = await verifyClip(ffmpeg, clip, outDir)
     results.push(result)
     process.stdout.write(`  ${result.width}x${result.height} ${result.seconds}s ${result.fps}fps ${result.codec} ${(result.bytes / 1024 / 1024).toFixed(2)} MB\n`)
-    process.stdout.write(`  seam PSNR ${result.seam.psnrDb === Infinity ? 'inf' : result.seam.psnrDb} dB · pace ${result.pace?.meanPercentPerSecond}% of screen width per second (peak ${result.pace?.peakPercentPerSecond}%)\n`)
+    const translation = result.pace.translationPercentPerSecond
+    process.stdout.write(`  seam: wrap change ${result.seam.wrapDelta} vs ordinary frame step ${result.seam.baselineDelta}` +
+      ` = ${result.seam.ratio}x · PSNR ${result.seam.psnrDb === Infinity ? 'inf' : result.seam.psnrDb?.toFixed(1)} dB\n`)
+    process.stdout.write(`  pace: translation ${translation === null ? 'not measurable' : `${translation}%/s`}` +
+      ` · local ${result.pace.localPercentPerSecond}%/s` +
+      ` · confidence ${result.pace.confidence} ambiguity ${result.pace.ambiguity}\n`)
     process.stdout.write(`  frame delta mean ${result.health.meanFrameDelta} max ${result.health.maxFrameDelta} · luma ${result.health.darkestFrameLuma}–${result.health.brightestFrameLuma} · black frames ${result.health.blackFrames}\n`)
     for (const [check, ok] of Object.entries(result.checks)) if (!ok) process.stdout.write(`  ✗ ${check}\n`)
     process.stdout.write(`  ${result.passed ? '✓ all checks pass' : '✗ see above'} · sheet ${result.sheet}\n`)

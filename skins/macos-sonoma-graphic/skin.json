@@ -30,5 +30,7 @@
     ]
   },
   "preview": "preview.svg",
-  "previewNote": "仓库里只放这张自制的占位缩略图；Apple 的壁纸素材不在仓库内。 / Placeholder only: no Apple artwork is stored in this repository."
+  "previewNote": "仓库里只放这张自制的占位缩略图；Apple 的壁纸素材不在仓库内。 / Placeholder only: no Apple artwork is stored in this repository.",
+  "slowdown": 2.5,
+  "pacingNote": "原片测得 4.96%/s（屏幕宽度每秒），超过 2% 的节奏预算，所以放慢 2.5 倍播放；输出帧率同比下调，不复制帧。 / Measured at 4.96% of screen width per second against a 2% budget, so time is stretched 2.5x and the frame rate divided to match — no frame is duplicated."
 }

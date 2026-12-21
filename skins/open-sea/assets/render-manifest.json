@@ -1,0 +1,24 @@
+{
+  "engine": "/Users/dai/deepseek/open-sea-skin",
+  "renderedAt": "2026-12-21T22:01:08.050Z",
+  "request": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "seconds": 36,
+    "warmup": 120,
+    "sea": "45",
+    "time": "55",
+    "drift": false
+  },
+  "clip": {
+    "width": 1920,
+    "height": 1080,
+    "seconds": 30,
+    "bytes": 6505125,
+    "startInMaster": 0.25,
+    "fadeSeconds": 5.75
+  },
+  "frames": null,
+  "masterFrameForClipFrame": "round((startInMaster + fadeSeconds) * fps) + n"
+}
