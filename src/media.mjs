@@ -28,6 +28,29 @@ export function run(command, args, options = {}) {
   })
 }
 
+/** Like `run`, but streams ffmpeg's `-progress` lines out as they arrive. */
+export function runProgress(command, args, onProgress) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    let pending = ''
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk
+      pending += chunk
+      const lines = pending.split('\n')
+      pending = lines.pop() ?? ''
+      for (const line of lines) {
+        const [key, value] = line.split('=')
+        if (key === 'out_time_ms' && Number.isFinite(Number(value))) onProgress?.(Number(value) / 1_000_000)
+      }
+    })
+    child.stderr.on('data', chunk => { stderr += chunk })
+    child.on('error', error => resolve({ code: -1, stdout, stderr: String(error?.message ?? error) }))
+    child.on('close', code => resolve({ code: code ?? -1, stdout, stderr }))
+  })
+}
+
 export async function findFfmpeg() {
   if (cachedFfmpeg !== undefined) return cachedFfmpeg
   for (const candidate of FFMPEG_CANDIDATES) {
@@ -67,6 +90,7 @@ export async function probe(path) {
 
 /** Largest even-sided box that keeps the aspect ratio inside Orca's limits. */
 export function fitBox(width, height, target = VIDEO_TARGET) {
+  // `target` may be a profile: it only needs `width` and `height`.
   const srcW = width && width > 0 ? width : target.width
   const srcH = height && height > 0 ? height : target.height
   const ratio = srcW / srcH
@@ -82,11 +106,13 @@ export function fitBox(width, height, target = VIDEO_TARGET) {
   return { width: w - (w % 2), height: h - (h % 2) }
 }
 
-function encodeArgs(bitrateKbps) {
+function encodeArgs(bitrateKbps, preset = 'medium') {
   return [
+    // H.264 High, no audio, no metadata: plays on every platform Orca runs on,
+    // without relying on the user's system codecs.
     '-an', '-sn', '-dn', '-map_metadata', '-1',
     '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
-    '-preset', 'medium',
+    '-preset', preset,
     '-b:v', `${bitrateKbps}k`,
     '-maxrate', `${Math.round(bitrateKbps * 1.25)}k`,
     '-bufsize', `${Math.round(bitrateKbps * 2)}k`,
@@ -102,21 +128,26 @@ async function fileSize(path) {
  * Encode with a computed bitrate, then shrink until the file is inside
  * Orca's 8 MiB ceiling. Three attempts is plenty in practice.
  */
-async function encodeUntilItFits(ffmpeg, inputArgs, filter, output, seconds) {
-  let bitrate = Math.floor((VIDEO_TARGET.budgetBytes * 8) / seconds / 1000)
+async function encodeUntilItFits(ffmpeg, inputArgs, filter, output, seconds, options = {}) {
+  const profile = options.profile ?? VIDEO_TARGET
+  const budget = Math.min(profile.budgetBytes ?? VIDEO_TARGET.budgetBytes, VIDEO_LIMITS.maxBytes - 256 * 1024)
+  const fps = Math.min(profile.fps ?? VIDEO_TARGET.fps, VIDEO_TARGET.fps)
+  let bitrate = Math.floor((budget * 8) / seconds / 1000)
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const args = ['-hide_banner', '-loglevel', 'error', '-y', ...inputArgs]
     if (filter) args.push('-filter_complex', filter, '-map', '[v]')
-    args.push('-r', String(VIDEO_TARGET.fps), ...encodeArgs(bitrate), output)
-    const { code, stderr } = await run(ffmpeg, args)
+    args.push('-r', String(fps), ...encodeArgs(bitrate, profile.preset), '-progress', 'pipe:1', '-nostats', output)
+    const { code, stderr } = await run2(ffmpeg, args, options.onEncodeProgress
+      ? seconds_ => options.onEncodeProgress(Math.min(1, seconds_ / seconds))
+      : null)
     if (code !== 0) throw new Error(`ffmpeg failed: ${stderr.trim().split('\n').slice(-4).join('\n')}`)
     const size = await fileSize(output)
-    if (size > 0 && size <= VIDEO_LIMITS.maxBytes) return { bytes: size, bitrate }
+    if (size > 0 && size <= VIDEO_LIMITS.maxBytes) return { bytes: size, bitrate, fps }
     bitrate = Math.floor(bitrate * 0.65)
   }
   const size = await fileSize(output)
   if (size > VIDEO_LIMITS.maxBytes) throw new Error(`could not fit the clip into ${VIDEO_LIMITS.maxBytes} bytes`)
-  return { bytes: size, bitrate }
+  return { bytes: size, bitrate, fps }
 }
 
 /**
@@ -125,30 +156,52 @@ async function encodeUntilItFits(ffmpeg, inputArgs, filter, output, seconds) {
  */
 export async function loopFromVideo(source, output, options = {}) {
   const ffmpeg = await requireFfmpeg()
-  const info = await probe(source)
-  const { width, height } = fitBox(info.width, info.height)
-  const available = info.seconds && info.seconds > 2 ? info.seconds : VIDEO_TARGET.seconds + 2
-  const fade = Math.min(1.2, Math.max(0.4, available / 20))
-  const duration = Math.min(options.seconds ?? VIDEO_TARGET.seconds, Math.max(3, available - fade - 0.2))
-  // Start a little inside the source: the first frames are often a fade-in.
-  const start = Math.min(Math.max(0, (available - duration - fade) / 2), Math.max(0, available - duration - fade))
-  const scale = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${VIDEO_TARGET.fps},format=yuv420p`
+  const profile = options.profile ?? VIDEO_TARGET
+  const onProgress = options.onProgress ?? (() => {})
+  const remote = /^https?:\/\//i.test(source)
+
+  const info = options.probe ?? await probe(source)
+  const { width, height } = fitBox(info.width, info.height, profile)
+  const available = info.seconds && info.seconds > 4 ? info.seconds : (profile.seconds ?? 30) + 4
+
+  // A long, gentle cross-fade. This is a wallpaper behind code, not a trailer:
+  // the seam has to be invisible and nothing may ever cut.
+  const fade = Math.min(3, Math.max(1.2, available / 24))
+  const duration = Math.min(options.seconds ?? profile.seconds ?? 30, Math.max(6, available - fade - 0.5))
+  // Take the middle of the clip. Openings and endings are where fades and
+  // camera settles live; the middle is the steadiest part of a shot.
+  const start = Math.max(0, (available - duration - fade) / 2)
+
+  const scale = [
+    `scale=${width}:${height}:force_original_aspect_ratio=increase`,
+    `crop=${width}:${height}`,
+    `fps=${Math.min(profile.fps ?? VIDEO_TARGET.fps, VIDEO_TARGET.fps)}`,
+    'format=yuv420p',
+  ].join(',')
   const filter = [
     `[0:v]${scale},split=3[s0][s1][s2]`,
-    `[s0]trim=start=${(start + fade).toFixed(3)}:end=${(start + duration).toFixed(3)},setpts=PTS-STARTPTS[body]`,
-    `[s1]trim=start=${(start + duration).toFixed(3)}:end=${(start + duration + fade).toFixed(3)},setpts=PTS-STARTPTS[tail]`,
-    `[s2]trim=start=${start.toFixed(3)}:end=${(start + fade).toFixed(3)},setpts=PTS-STARTPTS[head]`,
+    `[s0]trim=start=${fade.toFixed(3)}:end=${duration.toFixed(3)},setpts=PTS-STARTPTS[body]`,
+    `[s1]trim=start=${duration.toFixed(3)}:end=${(duration + fade).toFixed(3)},setpts=PTS-STARTPTS[tail]`,
+    `[s2]trim=start=0:end=${fade.toFixed(3)},setpts=PTS-STARTPTS[head]`,
     `[tail][head]xfade=transition=fade:duration=${fade.toFixed(3)}:offset=0[seam]`,
-    `[body][seam]concat=n=2:v=1:a=0[v]`,
+    '[body][seam]concat=n=2:v=1:a=0[v]',
   ].join(';')
-  const result = await encodeUntilItFits(
-    ffmpeg,
-    ['-probesize', '200M', '-analyzeduration', '200M', '-i', source],
-    filter,
-    output,
-    duration,
-  )
-  return { ...result, width, height, seconds: Number(duration.toFixed(2)) }
+
+  // Seek before -i so a remote source only pulls the bytes it needs, and cap
+  // the read so ffmpeg never walks the rest of a 300 MB original.
+  const inputArgs = [
+    '-probesize', '200M', '-analyzeduration', '200M',
+    ...(remote ? ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10'] : []),
+    '-ss', start.toFixed(3),
+    '-t', (duration + fade + 0.5).toFixed(3),
+    '-i', source,
+  ]
+  const result = await encodeUntilItFits(ffmpeg, inputArgs, filter, output, duration, {
+    profile,
+    onEncodeProgress: options.onEncodeProgress,
+  })
+  onProgress(`编码完成 / encoded ${(result.bytes / 1024 / 1024).toFixed(2)} MB`)
+  return { ...result, width, height, seconds: Number(duration.toFixed(2)), start: Number(start.toFixed(2)) }
 }
 
 /** Extract every still packed into a multi-image HEIC (Apple dynamic desktops). */
@@ -182,16 +235,17 @@ export async function loopFromHeic(source, output, options = {}) {
   try {
     const frames = await extractHeicFrames(source, work)
     if (frames.length < 2) return { frames, still: frames[0] }
+    const profile = options.profile ?? VIDEO_TARGET
     const first = await probe(frames[0])
-    const { width, height } = fitBox(first.width, first.height)
-    const duration = options.seconds ?? VIDEO_TARGET.seconds
+    const { width, height } = fitBox(first.width, first.height, profile)
+    const duration = options.seconds ?? profile.seconds ?? VIDEO_TARGET.seconds
     const sequence = [...frames, frames[0]] // close the loop on the first frame
     const clip = duration / frames.length
     const fade = Math.min(clip * 0.9, Math.max(0.8, clip / 2))
     const hold = clip + fade
     const inputs = sequence.flatMap(frame => ['-loop', '1', '-t', hold.toFixed(3), '-i', frame])
     const parts = sequence.map((_, index) =>
-      `[${index}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${VIDEO_TARGET.fps},format=yuv420p,setpts=PTS-STARTPTS[v${index}]`)
+      `[${index}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${Math.min(profile.fps ?? VIDEO_TARGET.fps, VIDEO_TARGET.fps)},format=yuv420p,setpts=PTS-STARTPTS[v${index}]`)
     let previous = 'v0'
     for (let index = 1; index < sequence.length; index += 1) {
       const label = index === sequence.length - 1 ? 'v' : `x${index}`
@@ -200,7 +254,7 @@ export async function loopFromHeic(source, output, options = {}) {
       previous = label
     }
     const total = sequence.length * hold - (sequence.length - 1) * fade
-    const result = await encodeUntilItFits(ffmpeg, inputs, parts.join(';'), output, total)
+    const result = await encodeUntilItFits(ffmpeg, inputs, parts.join(';'), output, total, { profile, onEncodeProgress: options.onEncodeProgress })
     return { ...result, width, height, seconds: Number(total.toFixed(2)), frames }
   } finally {
     await rm(work, { recursive: true, force: true })
@@ -252,3 +306,8 @@ export async function listFrames(dir) {
 }
 
 export { writeFile }
+
+/** `run`, optionally with ffmpeg progress callbacks. */
+function run2(command, args, onProgress) {
+  return onProgress ? runProgress(command, args, onProgress) : run(command, args)
+}

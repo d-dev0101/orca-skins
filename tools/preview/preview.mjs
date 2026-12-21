@@ -2,11 +2,14 @@
 // Render what a built skin looks like, using Orca's own background CSS and the
 // same <video> element its renderer creates.
 //
-//   node tools/preview/preview.mjs --out docs/screenshots
+//   node tools/preview/preview.mjs --out docs/mockups
 //
-// This is a preview of the media, not a screenshot of Orca: it proves the clip
-// decodes in Chromium and sits correctly under Orca's veil and opacity rules.
-// For real evidence, screenshot Orca itself.
+// THIS IS A MOCKUP. The wallpaper in it is real — the actual clip, decoded by
+// Chromium, under the exact CSS Orca's renderer applies. The interface around
+// it is NOT: the sidebar, terminal and agent list are drawn by this file to
+// show how the wallpaper reads behind a working window. Every image it writes
+// is named `*-mockup.png`, carries a "SIMULATED UI" badge, and belongs in
+// docs/mockups/, never in docs/screenshots/, which is for real captures only.
 import { createServer } from 'node:http'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { extname, join, resolve, dirname } from 'node:path'
@@ -82,8 +85,17 @@ h1 { font-size: 15px; margin: 0 0 14px; letter-spacing: .01em; }
 .term { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.75; }
 .term .p { color: var(--primary); }
 .muted { opacity: .62; font-size: 11.5px; }
+.badge {
+  position: fixed; right: 0; bottom: 0; z-index: 9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+  padding: 7px 12px; color: #fff;
+  background: repeating-linear-gradient(135deg, rgba(190,40,40,.92) 0 10px, rgba(150,25,25,.92) 10px 20px);
+  border-top-left-radius: 8px;
+}
 </style></head>
 <body>
+  <div class="badge">SIMULATED UI · 模拟界面 — wallpaper is real, the window around it is not</div>
   <div class="chrome">
     <div class="pane">
       <h1>Workspaces</h1>
@@ -133,7 +145,7 @@ async function serve(root, extra) {
 
 async function main() {
   const pluginDir = resolve(arg('plugin', paths.plugin))
-  const outDir = resolve(arg('out', join(repoRoot, 'docs/screenshots')))
+  const outDir = resolve(arg('out', join(repoRoot, 'docs/mockups')))
   const surfaceOpacity = Number(arg('opacity', 0.62))
   const only = arg('only', null)
   const manifest = JSON.parse(await readFile(join(pluginDir, 'orca-plugin.json'), 'utf8'))
@@ -178,7 +190,7 @@ async function main() {
           return { width: element.videoWidth, height: element.videoHeight, duration: element.duration, playing: !element.paused }
         }, video).catch(error => ({ error: error.message }))
       }
-      const file = join(outDir, `${job.id}.png`)
+      const file = join(outDir, `${job.id}-mockup.png`)
       await page.screenshot({ path: file })
       await page.close()
       results.push({ ...job, file, played })

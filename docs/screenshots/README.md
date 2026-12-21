@@ -1,23 +1,14 @@
-# 预览图 / Previews
+# 截图 / Screenshots
 
-这里只放**从本项目自己的素材**渲染出来的预览图（`open-sea-*.png`）。
+这个目录**只放真机截图**——在真正的 Orca 窗口里截下来的图。
 
-从 macOS 系统壁纸转码出来的预览图**不提交**：那是 Apple 的素材。
-自己生成一套：
+This directory holds **real captures only** — images taken from an actual Orca window.
 
-Only previews rendered from **this project's own media** (`open-sea-*.png`) live here.
-Previews derived from macOS system wallpapers are **not committed** — that artwork is
-Apple's. Render your own set:
+模拟界面的图在 [`../mockups/`](../mockups/)，文件名带 `-mockup`，图里有角标。
+两者不要混放：读者需要一眼看出哪张是真的在跑。
 
-```sh
-node bin/orca-skins.mjs install
-node tools/preview/preview.mjs --out docs/screenshots
-```
+Mockups live in [`../mockups/`](../mockups/), are named `*-mockup.png`, and carry a
+badge. Keep them apart: a reader has to be able to tell at a glance which is which.
 
-`tools/preview/preview.mjs` 用的是 Orca 1.4.317 渲染进程里一模一样的 CSS 和
-`<video>` 元素，所以它展示的是素材在 Orca 里会长成什么样——但它**不是** Orca 的截图。
-要留证就截 Orca 本身。
-
-`tools/preview/preview.mjs` uses the exact CSS and `<video>` element from Orca
-1.4.317's renderer, so it shows how the media will sit in Orca — but it is **not**
-a screenshot of Orca. For evidence, screenshot Orca itself.
+从 macOS 系统壁纸转码出来的图一张都不提交——那是 Apple 的素材。
+No image derived from a macOS system wallpaper is ever committed: that artwork is Apple's.

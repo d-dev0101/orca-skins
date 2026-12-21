@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { paths, repoSkinsDir } from './paths.mjs'
 import { listSystemWallpapers, resolveCandidates, guessKind } from './macos.mjs'
 import { loopFromVideo, loopFromHeic, makePoster, probe, run } from './media.mjs'
+import { VIDEO_LIMITS } from './constants.mjs'
 import { deriveTokens } from './theme.mjs'
 
 export const SKIN_SCHEMA_VERSION = 1
@@ -69,7 +70,7 @@ export async function findSkin(id) {
   return (await loadSkins()).find(skin => skin.id === id) ?? null
 }
 
-function cacheKeyFor(skin, sourcePath, info) {
+function cacheKeyFor(skin, sourcePath, info, profile) {
   return createHash('sha256')
     .update(JSON.stringify({
       id: skin.id,
@@ -77,7 +78,8 @@ function cacheKeyFor(skin, sourcePath, info) {
       size: info?.size ?? 0,
       mtime: Math.round(info?.mtimeMs ?? 0),
       background: skin.background,
-      version: 3,
+      profile: profile ? { id: profile.id, width: profile.width, fps: profile.fps, seconds: profile.seconds, video: profile.video } : null,
+      version: 4,
     }))
     .digest('hex')
     .slice(0, 16)
@@ -95,8 +97,8 @@ export async function materialize(skin, options = {}) {
   if (!resolved) {
     return { ok: false, reason: 'source-missing', skin }
   }
-  const info = await stat(resolved.path).catch(() => null)
-  const key = cacheKeyFor(skin, resolved.path, info)
+  const info = resolved.remote ? null : await stat(resolved.path).catch(() => null)
+  const key = cacheKeyFor(skin, resolved.path, info, options.profile)
   const outDir = join(paths.cache, skin.id, key)
   const poster = join(outDir, 'poster.webp')
   const loop = join(outDir, 'loop.mp4')
@@ -110,9 +112,17 @@ export async function materialize(skin, options = {}) {
   await rm(outDir, { recursive: true, force: true })
   await mkdir(outDir, { recursive: true })
 
+  const profile = options.profile ?? null
+  const stillOnly = profile ? profile.video === false : false
   let hasVideo = false
   let detail = {}
-  if (resolved.bundled) {
+  if (stillOnly) {
+    // Still profile: no decoder ever starts, so nothing is encoded either.
+    onProgress(`\u9759\u5e27\u6a21\u5f0f / still only: ${resolved.name}`)
+    if (resolved.bundled && skin.source.image) await copyFile(join(skin.dir, skin.source.image), poster)
+    else if (resolved.kind === 'heic') await stillFromHeic(resolved.path, poster)
+    else await makePoster(resolved.path, poster, { seconds: 1 })
+  } else if (resolved.bundled) {
     // Media we ship is already inside Orca's limits: copy it, never re-encode.
     onProgress(`内置素材 / bundled media: ${resolved.name}`)
     const bundledImage = skin.source.image ? join(skin.dir, skin.source.image) : null
@@ -126,7 +136,7 @@ export async function materialize(skin, options = {}) {
     }
   } else if (resolved.kind === 'heic') {
     onProgress(`读取动态 HEIC 帧 / reading HEIC frames: ${resolved.name}`)
-    const result = await loopFromHeic(resolved.path, loop)
+    const result = await loopFromHeic(resolved.path, loop, { profile, onEncodeProgress: options.onEncodeProgress })
     hasVideo = Boolean(result?.bytes)
     detail = result ?? {}
     await stillFromHeic(resolved.path, poster)
@@ -135,7 +145,7 @@ export async function materialize(skin, options = {}) {
     await makePoster(resolved.path, poster)
   } else {
     onProgress(`转码循环视频 / encoding loop: ${resolved.name}`)
-    const result = await loopFromVideo(resolved.path, loop, options)
+    const result = await loopFromVideo(resolved.path, loop, { ...options, profile })
     hasVideo = true
     detail = result
     await makePoster(loop, poster, { seconds: Math.min(1, (result.seconds ?? 2) / 3) })
@@ -191,7 +201,27 @@ export async function resolveSource(skin, catalog) {
     return found ?? null
   }
   if (source.kind === 'remote') {
-    // Reserved for the future skin registry; see docs/registry.md.
+    // An online source. On macOS we prefer the copy the system already
+    // downloaded, so Apple's media never leaves Apple's own directory.
+    if (source.registry === 'apple-aerial') {
+      const { catalogWithLocal } = await import('./aerial.mjs')
+      const catalogue = await catalogWithLocal().catch(() => null)
+      const asset = catalogue?.assets.find(item => item.id === String(source.ref).toUpperCase())
+      if (asset) {
+        return {
+          kind: 'system-video',
+          id: `apple-aerial:${asset.id}`,
+          name: asset.name.en,
+          path: asset.sourceUrl,
+          remote: asset.availability === 'remote',
+          thumbnail: asset.thumbnail,
+        }
+      }
+      // Offline, or Apple changed the catalogue: fall back to the URL we stored.
+      if (source.url) return { kind: 'system-video', id: `apple-aerial:${source.ref}`, name: source.name ?? source.ref, path: source.url, remote: true }
+      return null
+    }
+    if (source.url) return { kind: source.mediaKind ?? 'system-video', id: `remote:${source.ref ?? source.url}`, name: source.name ?? source.ref ?? 'remote', path: source.url, remote: true }
     return null
   }
   return null

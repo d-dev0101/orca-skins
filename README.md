@@ -33,12 +33,14 @@
 
 ## 长这样
 
-![开放海皮肤在 Orca 的界面下面循环播放，深色](docs/screenshots/open-sea-dark.png)
+![开放海皮肤在一个模拟的 Orca 界面下面循环播放，深色；右下角有 SIMULATED UI 角标](docs/mockups/open-sea-dark-mockup.png)
 
-上图是用 `tools/preview/preview.mjs` 渲染的：它用的是 Orca 1.4.317 渲染进程里**一模一样**的
-CSS 和 `<video>` 元素，所以它展示的是素材在 Orca 里会长成什么样。
-macOS 系统壁纸的预览图不提交到仓库（见 [docs/screenshots](docs/screenshots/README.md)），
-装完自己跑一下就能看到。
+**这是一张模拟图，不是 Orca 的截图。** 壁纸是真的——就是实际构建出来的 `loop.mp4`，
+由 Chromium 解码，套用 Orca 1.4.317 渲染进程里一模一样的 CSS；但围在外面的那层界面是
+`tools/preview/preview.mjs` 画的，用来说明壁纸在一个正在工作的窗口后面读起来是什么样。
+规矩见 [docs/mockups](docs/mockups/README.md)：模拟图一律带 `-mockup` 后缀和角标，
+真机截图只放在 [docs/screenshots](docs/screenshots/README.md)。
+macOS 系统壁纸和 Apple Aerial 的图一张都不提交，装完自己跑一下就能看到。
 
 ## 内置三套皮肤
 

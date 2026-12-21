@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { paths } from './paths.mjs'
 import { PLUGIN_ID, PLUGIN_NAME, ENGINES_ORCA } from './constants.mjs'
 import { loadSkins, materialize, exists } from './skins.mjs'
+import { resolveProfile } from './profiles.mjs'
 import { run } from './media.mjs'
 
 const BASE_LABEL = { dark: { zh: '深色', en: 'Dark' }, light: { zh: '浅色', en: 'Light' } }
@@ -49,6 +50,7 @@ async function writeIcon(dir, poster) {
  */
 export async function buildPlugin(options = {}) {
   const onProgress = options.onProgress ?? (() => {})
+  const profile = options.profile ?? await resolveProfile(options.profileChoice)
   const outDir = options.outDir ?? paths.plugin
   const skins = (await loadSkins()).filter(skin => skin.enabled)
   const selected = options.only?.length ? skins.filter(skin => options.only.includes(skin.id)) : skins
@@ -66,7 +68,7 @@ export async function buildPlugin(options = {}) {
     onProgress(`→ ${skin.id}`)
     let result
     try {
-      result = await materialize(skin, { force: options.force, onProgress })
+      result = await materialize(skin, { force: options.force, onProgress, profile, onEncodeProgress: options.onEncodeProgress })
     } catch (error) {
       skipped.push({ skin, reason: error.message })
       continue
@@ -100,7 +102,7 @@ export async function buildPlugin(options = {}) {
     id: PLUGIN_ID,
     name: PLUGIN_NAME,
     version: options.version ?? '0.1.0',
-    description: '动态壁纸皮肤：开放海与 macOS 系统动态壁纸 · Dynamic wallpaper skins for Orca.',
+    description: `动态壁纸皮肤 · Dynamic wallpaper skins for Orca（${profile.label.zh} / ${profile.label.en}）.`,
     author: { name: 'd-dev0101', url: 'https://github.com/d-dev0101' },
     repository: 'https://github.com/d-dev0101/orca-skins',
     homepage: 'https://github.com/d-dev0101/orca-skins',
@@ -114,7 +116,7 @@ export async function buildPlugin(options = {}) {
   await writeFile(join(outDir, 'README.md'), readme(built, skipped), 'utf8')
   await writeFile(join(outDir, '.gitignore'), '*\n', 'utf8')
 
-  return { outDir, manifest, themes, built, skipped }
+  return { outDir, manifest, themes, built, skipped, profile }
 }
 
 function readme(built, skipped) {

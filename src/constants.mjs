@@ -15,7 +15,7 @@ export const VIDEO_TARGET = Object.freeze({
   width: 1920,
   height: 1080,
   fps: 24,
-  seconds: 12,
+  seconds: 30,
   // Leave headroom so a bitrate overshoot still fits in Orca's 8 MiB ceiling.
   budgetBytes: 6 * 1024 * 1024,
 })

@@ -34,12 +34,16 @@ See [Credits](#credits).
 
 ## What it looks like
 
-![The Open Sea skin looping under Orca's interface, dark](docs/screenshots/open-sea-dark.png)
+![The Open Sea skin looping under a simulated Orca interface, dark, with a SIMULATED UI badge](docs/mockups/open-sea-dark-mockup.png)
 
-Rendered by `tools/preview/preview.mjs`, which uses the **exact** CSS and `<video>`
-element from Orca 1.4.317's renderer, so it shows how the media sits in Orca.
-Previews of macOS system wallpapers are not committed (see
-[docs/screenshots](docs/screenshots/README.md)); render your own after installing.
+**This is a mockup, not a screenshot of Orca.** The wallpaper is real — the `loop.mp4`
+that was actually built, decoded by Chromium under the exact CSS Orca 1.4.317's renderer
+applies — but the window around it is drawn by `tools/preview/preview.mjs` to show how
+the wallpaper reads behind a working window. The rule is in
+[docs/mockups](docs/mockups/README.md): mockups are suffixed `-mockup` and badged; only
+real captures go in [docs/screenshots](docs/screenshots/README.md).
+No image of a macOS system wallpaper or an Apple Aerial is committed; render your own
+after installing.
 
 ## Three built-in skins
 
