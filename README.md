@@ -3,7 +3,7 @@
 # Orca Skins · 动态壁纸皮肤
 
 **给 Orca 换一张会动的壁纸。**
-开放海 · macOS 系统动态壁纸 · 你自己的任何图片和视频
+开放海 · Apple Aerial · macOS 系统动态壁纸 · 你自己的任何图片和视频
 
 简体中文 · [English](README.en.md)
 
@@ -19,15 +19,15 @@
 和一段循环视频，渲染进程会把视频铺在整个界面下面。只是没人做过皮肤包。
 
 `orca-skins` 就是那个皮肤包：一个命令行工具，把壁纸转码成 Orca 能收的格式，
-生成一个标准 Orca 插件并装进去。装完以后，皮肤就出现在 **Orca → 设置 → 外观 → 主题** 里，
+生成标准 Orca 插件并装进去。装完以后，皮肤出现在 **Orca → 设置 → 外观 → 主题** 里，
 像切换普通主题一样切换。
 
 这个项目是把两个已有项目聚合起来的：
 
 | 来源 | 用到了什么 |
 | --- | --- |
-| [open-sea-skin](https://github.com/d-dev0101/open-sea-skin) | 「开放海」的 WebGPU 实时海洋引擎（MIT）。本项目用 `tools/ocean/render.mjs` 把它离线渲染成循环视频。 |
-| [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | 换肤插件在 Harness 上的清单 / 发布 / 文档规范，被搬到了 Orca 的插件体系上。 |
+| [open-sea-skin](https://github.com/d-dev0101/open-sea-skin) | 「开放海」的 WebGPU 实时海洋引擎（MIT）。**整个 `native-dist/` 原封不动嵌进了面板**，一行未改；壁纸素材也是用它离线渲染的。 |
+| [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | 换肤插件在 Harness 上形成的清单 / 构建 / 文档规范，被搬到了 Orca 的插件体系上。 |
 
 详见 [致谢](#致谢)。
 
@@ -35,29 +35,43 @@
 
 ![开放海皮肤在一个模拟的 Orca 界面下面循环播放，深色；右下角有 SIMULATED UI 角标](docs/mockups/open-sea-dark-mockup.png)
 
-**这是一张模拟图，不是 Orca 的截图。** 壁纸是真的——就是实际构建出来的 `loop.mp4`，
-由 Chromium 解码，套用 Orca 1.4.317 渲染进程里一模一样的 CSS；但围在外面的那层界面是
-`tools/preview/preview.mjs` 画的，用来说明壁纸在一个正在工作的窗口后面读起来是什么样。
+![液态玻璃面板，深色，背后是开放海壁纸](docs/mockups/panel-dark-full-mockup.png)
+
+**这两张是模拟图，不是 Orca 的截图。** 壁纸和面板都是真实代码的真实渲染——
+壁纸是实际构建出来的 `loop.mp4`，面板是 `plugin/panel/` 的每一个字节由 Chromium 绘制，
+里面那片海是原引擎在 WebGPU 上实时跑——但围在外面的窗口是画的。
 规矩见 [docs/mockups](docs/mockups/README.md)：模拟图一律带 `-mockup` 后缀和角标，
 真机截图只放在 [docs/screenshots](docs/screenshots/README.md)。
-macOS 系统壁纸和 Apple Aerial 的图一张都不提交，装完自己跑一下就能看到。
 
-## 内置三套皮肤
+## 两个插件，按需要装
+
+| 插件 | 做什么 | 要授权吗 |
+| --- | --- | --- |
+| **wallpaper-skins** | 壁纸本身。`execution: "data"`，纯内容，不运行任何代码。 | **不需要** |
+| **skin-studio** | 控制面板：皮肤列表、Apple Aerial 浏览与下载、实时调开放海、省电档位。 | 需要 |
+
+**只想要会动的壁纸，装第一个就够了，不必给任何权限。**
+第二个要下载、转码、调用 `orca`，所以它会跑自己的代码，Orca 会明确问你。
+
+## 内置皮肤
 
 | 皮肤 | 来源 | 素材在仓库里吗 |
 | --- | --- | --- |
 | 🌊 **开放海 / Open Sea** | open-sea-skin 的 WebGPU 海洋，离线渲染 | ✅ 在（我们自己的，MIT） |
-| 🌈 **Sonoma 流光 / Sonoma Graphic** | macOS 自带 `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ 不在，装的时候从你本机读 |
-| 🛰️ **航拍地球 / Aerial Earth** | macOS 自带 Aerial 航拍视频；没下载过就退回系统动态 HEIC | ❌ 不在，装的时候从你本机读 |
+| 🌈 **Sonoma 流光 / Sonoma Graphic** | macOS `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ 不在，装的时候从你本机读 |
+| 🛰️ **航拍地球 / Aerial Earth** | macOS 已下载的 Aerial；没有就退回系统动态 HEIC | ❌ 不在，装的时候从你本机读 |
 
-> **关于版权**：macOS 自带壁纸的版权属于 Apple。
-> 这个仓库**一个 Apple 的素材文件都没有**，只有「去哪读、怎么转码」的配方（`skins/*/skin.json`）。
-> 转码出来的文件只存在你自己机器的 `~/.orca-skins/` 里，不会被提交、也不会被分发。
-> `test/skins.test.mjs` 里有一条测试专门盯着这件事。
+再加上 **Apple Aerial 在线源里的 127 个**，点一下就能加进来（见下）。
+
+> **关于版权**：macOS 壁纸和 Apple Aerial 的版权属于 Apple。
+> 这个仓库**一个 Apple 的素材文件都没有**，连缩略图都没有——
+> 列表里的缩略图直接引用 Apple 自己的地址，不下载。
+> 转码出来的文件只存在你自己机器的 `~/.orca-skins/` 里。
+> 这条规矩有两道闸：`test/skins.test.mjs` 的单测，和 CI 里的 `guard-media`。
 
 ## 装
 
-需要 macOS、[Orca](https://orca.dev) ≥ 1.4.300、Node ≥ 20、`ffmpeg`。
+需要 [Orca](https://orca.dev) ≥ 1.4.300、Node ≥ 20、`ffmpeg`。
 
 ```sh
 brew install ffmpeg          # 没装过的话
@@ -67,7 +81,7 @@ node bin/orca-skins.mjs status      # 先自检一下
 node bin/orca-skins.mjs install     # 转码 + 生成插件 + 装进 Orca
 ```
 
-第一次 `install` 要转码两段 macOS 视频，大概 3–4 分钟；之后走缓存，几秒就好。
+第一次 `install` 要转码几段视频，每段大约 1 分钟；之后走缓存，几秒就好。
 
 装完以后，在 Orca 里：
 
@@ -75,129 +89,246 @@ node bin/orca-skins.mjs install     # 转码 + 生成插件 + 装进 Orca
 2. 把同一页的 **Background Opacity 调到 1 以下**（0.5–0.7 比较好看）。
    壁纸画在界面**下面**，不调这个就看不见——这是 Orca 的行为，插件改不了。
 
-<a id="switch"></a>
+想要面板：
 
-## 切换皮肤
+```sh
+node bin/orca-skins.mjs studio install
+```
 
-就在 **设置 → 外观 → 主题** 里切。每套皮肤有深色和浅色两个条目，
-Orca 自己的「跟随系统」也照常工作。
+它会打印 Orca 要你确认的那串授权内容，照着再跑一次带 `--approve` 的命令。
+装完在右侧栏打开 **Skins** 面板。
+
+## Apple Aerial
+
+Apple 把 Apple TV 屏保那套航拍素材放在自己的公开 CDN 上
+（`sylvan.apple.com`，就是 [JohnCoates/Aerial](https://github.com/JohnCoates/Aerial) 多年来用的那条）。
+不需要 Apple 设备，**Windows 和 Linux 一样能用**。
+
+```sh
+node bin/orca-skins.mjs aerial                 # 列出全部 127 个，标出本机有没有
+node bin/orca-skins.mjs aerial underwater      # 按名字或分类筛
+node bin/orca-skins.mjs add "Palau Jellies"    # 注册成皮肤
+node bin/orca-skins.mjs download <id|名字>      # macOS：让系统自己去下
+node bin/orca-skins.mjs install
+```
+
+**macOS 上优先走系统。** macOS 自己会下载这些 aerial（你在「系统设置 → 壁纸」里选一张，
+它就下了），所以我们先去 `com.apple.idleassetsd` 和 `com.apple.wallpaper` 查一遍：
+本机已经有的直接用，零流量零等待，素材一直待在 Apple 自己的目录里。
+没有的，`download` 会打开「系统设置 → 壁纸」让 macOS 去下，下完我们这边自动发现并注册，
+不用你再回来点一次。
+
+**没有这套机制的平台**（Windows、Linux，或者你就是想直接下）走 CDN：
+一段 1080p 原片是 288 MB，所以我们**不整片下载**——
+ffmpeg 直接对 https 直链做 range 流式解码，只取需要的那几十 MB，
+一段 30 秒的循环大约 8 秒就转好了。
+
+转码目标永远是 **H.264 MP4**，不是 HEVC：Apple 那边有 HEVC/HDR 档，
+但能不能播不该交给用户的系统编解码器。
+
+## 省电
+
+壁纸是常驻播放的视频。这个项目的优先级写在代码注释和 [`docs/pacing.md`](docs/pacing.md) 里：
+**壁纸是主角，界面特效是配角；两者抢资源时先降级特效。**
+
+```sh
+node bin/orca-skins.mjs power            # 看当前档位和判断依据
+node bin/orca-skins.mjs power eco        # 改档位
+node bin/orca-skins.mjs install --force  # 重新编码才生效
+```
+
+| 档位 | 编码出来的东西 | 界面 |
+| --- | --- | --- |
+| `full` 全效 | 1080p / 24fps / 30 秒 | 完整玻璃效果 |
+| `eco` 省电 | 720p / 20fps / 30 秒 | 纯色半透明，不开 WebGL |
+| `still` 静帧 | **不编码视频**，只有静态图 | 纯色半透明 |
+| `auto` 自动 | 按核心数、内存、是否 Apple Silicon、是否用电池、是否低电量模式判断 | 同上 |
+
+省电这件事最大的一笔是**根本不解码**，所以它在编码时就定死，而不是运行时丢帧：
+
+- 帧率上限 30fps，实际用 24fps（慢素材再高也看不出来，每一帧都是一次解码）；
+- 按屏幕分辨率收窄编码尺寸，1080p 的屏不会去解更宽的源；
+- `still` 档完全不产出视频，Orca 连解码器都不会起。
+
+**窗口看不见就暂停**这件事 Orca 自己已经做了：它的渲染进程在窗口失焦、
+有模态框打开、或系统要求减弱动态效果时暂停背景视频并显示静态图。
+主题改不了这个行为，也不需要改。
+
+缓存有上限，最久未用的先删：
+
+```sh
+node bin/orca-skins.mjs cache                # 用量
+node bin/orca-skins.mjs cache --cap 1024     # 改上限（MB）
+node bin/orca-skins.mjs cache --clear        # 清空（下次安装会重建）
+```
+
+## 面板
+
+面板是 `skin-studio` 这个插件，装上以后在 Orca 右侧栏。
+
+**界面风格**是「液态玻璃」：毛玻璃底、边缘 Fresnel 高光、列表项 hover 时一次折射扫光、
+按钮长缓动的按压反馈、以及一层极慢的高光漂移。参考了
+[liquid-glass](https://github.com/bilalgursen/liquid-glass)（MIT）的观感，
+但**没有用它的代码**——它是 React 19 + Tailwind v4 + shadcn registry 经打包器消费的，
+而 Orca 的面板没有构建步骤、也不能 import 裸包名。实现是我们自己写的
+（`plugin/panel/glass.css`、`plugin/panel/glass.js`）。
+
+性能上它是让路的那一方：`backdrop-filter` 只作用在面板自己的小面积上，不做整窗模糊；
+高光是**一块共享的 WebGL 画布**，没有动静就停止重绘；省电档和
+`prefers-reduced-motion` 下整套退回纯色半透明，连 WebGL 上下文都不创建。
+
+**开放海在面板里是实时的。** `plugin/panel/ocean/` 是原项目 `native-dist/` 的原样拷贝，
+`ocean-stage.html` 只负责提供引擎要找的那些元素 id，并且**不带 `?skin=1`** 加载它，
+所以引擎跑在完整模式，自己把控件接上去：
+
+- `SEA STATE` 0–100，映射 `0.25 + v/100 × 1.5`
+- `TIME OF DAY` 0–100，带 `DUSK` / `GOLDEN HOUR` / `AFTERNOON` / `MIDDAY` 四个标签
+- `DRIFT` 自动旋转开关、实时 FPS
+- 拖拽轨道旋转、滚轮缩放、阻尼 0.06、极角限制
+
+也就是说原版里能调的，面板里一个不少，而且是原版自己的绑定。
 
 ## 导入你自己的壁纸
 
-### 从本机的 macOS 系统壁纸导入
-
 ```sh
-node bin/orca-skins.mjs system                 # 列出本机能用的系统壁纸
-node bin/orca-skins.mjs import --system 11     # 按序号导入
-node bin/orca-skins.mjs import --system "Palau Jellies"   # 或者按名字
-node bin/orca-skins.mjs install                # 重新生成并安装
-```
-
-`system` 会扫这三个地方：
-
-- `/System/Library/Desktop Pictures/.wallpapers/<合集>/*.mov` — Sonoma 这类动态壁纸
-- `/Library/Application Support/com.apple.idleassetsd/Customer/4KSDR240FPS/*.mov` — Aerial 航拍（名字从 `entries.json` 读）
-- `/System/Library/Desktop Pictures/*.heic` — 多帧「动态桌面」，会被拼成一段昼夜渐变的循环
-
-### 从任意文件导入
-
-```sh
-node bin/orca-skins.mjs import ~/Movies/my-loop.mp4
-node bin/orca-skins.mjs import ~/Pictures/wall.heic
+node bin/orca-skins.mjs system                 # macOS：列出本机的系统壁纸
+node bin/orca-skins.mjs import --system 11     # 按序号或名字导入
+node bin/orca-skins.mjs import ~/Movies/x.mp4  # 任意图片或视频
+node bin/orca-skins.mjs import ~/Pictures/x.heic
+node bin/orca-skins.mjs remove <id>
 node bin/orca-skins.mjs install
 ```
 
-图片会变成静态皮肤；视频和多帧 HEIC 会变成动态皮肤。
+图片变成静态皮肤；视频和多帧 HEIC（macOS 的「动态桌面」）变成动态皮肤——
+多帧 HEIC 会被拼成一段在各个时段之间缓慢交叉淡变的循环。
 素材本身不会被复制，只记一条路径，每次 `build` 现场转码。
 
-### 删掉
+`system` 和 `--system` 是 macOS 专有的；其他平台上它们会说明原因并指向 `aerial`，而不是报错。
+
+## 平台支持
+
+| | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| 内置开放海皮肤 | ✅ | ✅ | ✅ |
+| Apple Aerial 在线源 | ✅ | ✅ | ✅ |
+| 让系统自己下载 aerial | ✅ | — | — |
+| 读本机 macOS 系统壁纸 | ✅ | — | — |
+| 导入任意图片 / 视频 | ✅ | ✅ | ✅ |
+| 面板与实时开放海 | ✅ | ✅ | ✅ |
+
+非 macOS 上少掉的两行都是 macOS 独有的系统机制，不是没做：那些平台没有
+`idleassetsd`，也没有壁纸设置面板可跳。
+
+## 节奏与验证
+
+这是 IDE 的背景，不是屏保演示。硬约束写在 [`docs/pacing.md`](docs/pacing.md)：
+循环不少于 30 秒且无缝，任何元素的移动不超过每秒屏幕宽度的 1–2%，不许有快速平移、
+闪烁或突变。判据是：盯着屏幕写两小时代码，它不应该吸引你的注意力一次。
+
+这些不是靠眼睛判断的：
 
 ```sh
-node bin/orca-skins.mjs remove palau-jellies
-node bin/orca-skins.mjs install
+node tools/verify/calibrate.mjs   # 先标定指标本身
+node tools/verify/verify.mjs      # 再量每一段片子
 ```
+
+`calibrate.mjs` 用已知答案的片段（静止、1%/2%/5% 匀速平移、纯渐变、居中缩放、旋转）
+验证测量方法本身；`verify.mjs` 量格式、循环接缝、节奏、有没有剪辑点和黑帧，并拼出
+contact sheet。细节见 [`docs/verification.md`](docs/verification.md)。
 
 ## 命令一览
 
 | 命令 | 做什么 |
 | --- | --- |
-| `orca-skins status` | 自检：ffmpeg、orca CLI、皮肤数、是否已安装 |
-| `orca-skins list` | 列出所有皮肤，以及本机能不能用 |
-| `orca-skins system [关键字]` | 列出本机的 macOS 壁纸 |
-| `orca-skins import <文件>` | 导入本机图片 / 视频 |
-| `orca-skins import --system <序号或名字>` | 导入一张 macOS 系统壁纸 |
-| `orca-skins remove <id>` | 删掉导入的皮肤 |
-| `orca-skins build [--force] [--only a,b]` | 只生成插件目录，不安装 |
-| `orca-skins install` | 生成 + 校验 + 装进 Orca |
-| `orca-skins uninstall` | 从 Orca 卸载 |
-| `orca-skins sources` | 在线皮肤源（本版预留） |
+| `status` | 自检：ffmpeg、orca、皮肤数、档位、机器、缓存 |
+| `list` | 列出所有皮肤，以及本机能不能用 |
+| `system [关键字]` | 列出本机的 macOS 壁纸（macOS） |
+| `aerial [关键字] [--refresh]` | Apple Aerial 清单，标出本机是否已有 |
+| `add <id\|名字>` | 把一个 aerial 注册成皮肤 |
+| `download <id\|名字>` | 让 macOS 自己去下载它（macOS） |
+| `import <文件>` / `import --system <n>` | 导入 |
+| `remove <id>` | 删掉导入的皮肤 |
+| `build` / `install` / `uninstall` | 生成 / 安装 / 卸载壁纸插件 |
+| `studio build` / `studio install` / `studio uninstall` | 面板插件 |
+| `power <full\|eco\|still\|auto>` | 省电档位 |
+| `cache [--clear] [--cap MB]` | 缓存 |
+| `sources` | 在线皮肤源 |
 
 加 `--json` 得到机器可读输出。
 
 ## 它到底做了什么
 
 ```
-skins/<id>/skin.json          配方：叫什么、从哪读、主题色、背景参数
+skins/<id>/skin.json          配方：叫什么、从哪读、主题色、背景参数、慢放倍数
         │
         ├─ ffmpeg 转码 ────► ~/.orca-skins/cache/<id>/<hash>/
-        │                      poster.webp   静态图（播不了视频时显示）
-        │                      loop.mp4      无缝循环（H.264，无音轨，≤8MB）
+        │                      poster.webp   静态图（省电档和播不了时显示）
+        │                      loop.mp4      无缝循环（H.264，无音轨，≤8MB，30 秒）
         │
-        └─ 生成 ──────────► ~/.orca-skins/plugin/
-                               orca-plugin.json    execution: "data"
-                               themes/<id>-<base>.json
-                               media/<id>/…
-                                   │
-                                   └─ orca plugin install ──► Orca
+        ├─ 生成 ──────────► ~/.orca-skins/plugin/        execution: "data"
+        │                      orca-plugin.json + themes/ + media/
+        │                              └─ orca plugin install ──► Orca
+        │
+        └─ 组装 ──────────► ~/.orca-skins/studio/        execution: "trusted-worker"
+                               plugin/ 的拷贝 + src/ 拷到 worker/lib/
+                                       └─ orca plugin install ──► Orca
 ```
-
-- 视频会被切成**无缝循环**：结尾交叉淡入回开头，Orca 循环播放时看不到接缝。
-- 多帧 HEIC 会被拼成一段在各个时段之间缓慢交叉淡变的循环。
-- 主题色默认从壁纸里取色生成，并保证正文对比度 ≥ 7:1；也可以在 `skin.json` 里手写。
-- 生成的插件是 `execution: "data"`（纯内容），**安装不需要任何授权**，也不运行代码。
-
-Orca 这边的细节、限制、以及试过但走不通的路，都记在
-[`docs/orca-notes.md`](docs/orca-notes.md)。
 
 ## 以后的「在线下载更多皮肤」
 
-这一版不做下载站，但接口和目录约定已经定好了，见
-[`docs/registry.md`](docs/registry.md) 和 `src/registry.mjs`。
-加下载站不需要改 `skin.json`，也不需要改 `build`。
+Apple Aerial 是这套机制的第一个内置源。接口和目录约定见
+[`docs/registry.md`](docs/registry.md) 和 `src/registry.mjs`，
+自己加一个源只要写 `~/.orca-skins/sources.json`。
 
 ## 重新渲染「开放海」
 
-素材已经在仓库里了，一般不用重跑。要重跑的话：
+素材已经在仓库里了，一般不用重跑：
 
 ```sh
 npm i -D playwright && npx playwright install chromium
-node tools/ocean/render.mjs --from /path/to/open-sea-skin
+node tools/ocean/render.mjs --from /path/to/open-sea-skin --seconds 36
 ```
 
-它用虚拟时钟驱动 open-sea-skin 的 WebGPU 海洋，逐帧截图，再用 ffmpeg 编码成无缝循环。
+它用虚拟时钟驱动原项目的 WebGPU 海洋，逐帧截图，再编码成无缝循环。
+烘焙时会关掉相机自转（只在临时拷贝里改一行，原项目文件不动），
+因为 30 秒里那圈缓慢的轨道旋转回不到起点，循环必然有切痕；
+面板里的实时预览保留原样的 DRIFT。
+
+移植忠实度的逐帧比对见 [`docs/comparisons`](docs/comparisons/README.md)。
 
 ## 已知限制
 
-- **只在 macOS 验证过。** 转码和插件生成本身跨平台，但系统壁纸发现是 macOS 专有的。
 - **插件不能替你切主题。** Orca 的 `appearance.apply` 只能下发颜色，明确拒绝背景，
-  所以切换必须走设置页。
-- **Background Opacity 要自己调。** 同上，插件改不了这个设置。
-- **需要 ffmpeg。** 系统自带的 `avconvert` 不足以同时做裁剪、限码率和去音轨。
+  所以切换必须走 设置 → 外观。
+- **Background Opacity 要自己调**，同样的原因。
+- **「按当前滑块参数重新烘焙壁纸」还没做。** 面板里调参数是实时的，
+  但把调出来的样子固化成壁纸需要在本机重渲，那要求装 Playwright 的 Chromium
+  （约 400 MB）。按钮位置留着，功能待定。
+- **需要 ffmpeg。** macOS 自带的 `avconvert` 没法一次做到裁剪、限码率和去音轨。
 - **多帧 HEIC 的分辨率受 ffmpeg 限制**（tile grid 常常只解到 1024 px），
   静态图会优先用 `sips` 取全分辨率。
-- **Orca 升级可能改限制。** 都记在 `docs/orca-notes.md`，对着改就行。
+- **真机截图还没有。** 目前所有图要么是真实渲染产物，要么是标注清楚的模拟图。
+- **Orca 升级可能改限制。** 都记在 [`docs/orca-notes.md`](docs/orca-notes.md)。
 
 ## 致谢
 
-- [**open-sea-skin**](https://github.com/d-dev0101/open-sea-skin) — 「开放海」的 WebGPU 实时海洋引擎（MIT）。
-  本项目没有 vendor 它的代码，而是用 `tools/ocean/render.mjs` 指向一个 checkout 离线渲染素材。
-- [**deepseek-harness**](https://github.com/deepseek-ai/deepseek-harness) — DeepSeek Harness 本体；
-  open-sea-skin 作为它的插件所形成的清单、构建与文档规范，是这个项目在 Orca 上的模板。
-- **Apple** — macOS 系统壁纸。只在本机读取与转码，不随本仓库分发。
+- [**open-sea-skin**](https://github.com/d-dev0101/open-sea-skin) — 「开放海」的
+  WebGPU 实时海洋引擎（MIT）。`plugin/panel/ocean/` 是它 `native-dist/` 的原样拷贝，
+  一行未改，见那里的 `NOTICE.md`。规格书在 [`prompts/open-sea.md`](prompts/open-sea.md)。
+- [**deepseek-harness**](https://github.com/deepseek-ai/deepseek-harness) — DeepSeek
+  Harness 本体；open-sea-skin 作为它的插件所形成的清单、构建与文档规范，
+  是这个项目在 Orca 上的模板。
+- [**liquid-glass**](https://github.com/bilalgursen/liquid-glass)（MIT）— 面板视觉风格的参考。
+  没有使用它的代码，原因在上面「面板」一节。
+- [**JohnCoates/Aerial**](https://github.com/JohnCoates/Aerial) — 多年来记录 Apple
+  aerial CDN 的那条路。
+- [**three.js**](https://threejs.org)（MIT）与 **Geist** 字体（OFL），随海洋引擎一起。
+- **Apple** — macOS 系统壁纸与 Aerial 素材。只在本机读取与转码，不随本仓库分发。
 - **Orca** — 主题里的 `background.videoPath` 本来就在，这个项目只是第一个用它的皮肤包。
 
 ## 许可
 
 [MIT](LICENSE)。
-仓库里的 `skins/open-sea/assets/*` 是本项目自己渲染的，同样是 MIT。
-任何从你本机系统壁纸转码出来的文件，版权属于其原作者，不在本许可范围内。
+`skins/open-sea/assets/*` 是本项目自己渲染的，同样是 MIT。
+`plugin/panel/ocean/` 来自 open-sea-skin（MIT）及其依赖（three.js MIT、Geist OFL）。
+任何从你本机系统壁纸或 Apple 服务器转码出来的文件，版权属于其原作者，不在本许可范围内。

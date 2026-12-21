@@ -1,0 +1,57 @@
+{
+  "manifest": {
+    "engine": "/Users/dai/deepseek/open-sea-skin",
+    "renderedAt": "2026-12-21T22:24:06.009Z",
+    "request": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "seconds": 36,
+      "warmup": 120,
+      "sea": "45",
+      "time": "55",
+      "drift": false
+    },
+    "clip": {
+      "width": 1920,
+      "height": 1080,
+      "seconds": 30,
+      "bytes": 6520941,
+      "startInMaster": 0.25,
+      "fadeSeconds": 5.75
+    },
+    "frames": "/tmp/orca-probe/oceanA/frames",
+    "masterFrameForClipFrame": "round((startInMaster + fadeSeconds) * fps) + n"
+  },
+  "offset": 42,
+  "rows": [
+    {
+      "seconds": 0,
+      "clipFrame": 0,
+      "referenceFrame": "f-00042.png",
+      "psnrDb": 26.061701,
+      "strip": "/tmp/orca-probe/comparisons/open-sea-t00.png"
+    },
+    {
+      "seconds": 10,
+      "clipFrame": 240,
+      "referenceFrame": "f-00282.png",
+      "psnrDb": 24.602653,
+      "strip": "/tmp/orca-probe/comparisons/open-sea-t10.png"
+    },
+    {
+      "seconds": 20,
+      "clipFrame": 480,
+      "referenceFrame": "f-00522.png",
+      "psnrDb": 24.591832,
+      "strip": "/tmp/orca-probe/comparisons/open-sea-t20.png"
+    },
+    {
+      "seconds": 29,
+      "clipFrame": 696,
+      "referenceFrame": "f-00738.png",
+      "psnrDb": 22.442337,
+      "strip": "/tmp/orca-probe/comparisons/open-sea-t29.png"
+    }
+  ]
+}

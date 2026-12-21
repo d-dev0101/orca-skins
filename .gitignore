@@ -16,6 +16,7 @@ docs/mockups/*
 !docs/mockups/panel-*-mockup.png
 !docs/mockups/README.md
 docs/comparisons/*
-!docs/comparisons/open-sea-*.png
+!docs/comparisons/open-sea-*.jpg
+!docs/comparisons/open-sea-*.json
 !docs/comparisons/README.md
 .tmp-cli-test-home/

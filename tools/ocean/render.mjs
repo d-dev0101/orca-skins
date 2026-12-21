@@ -174,7 +174,7 @@ async function main() {
     await makePoster(loop, join(options.out, 'open-sea.webp'), { seconds: 1 })
     // The clip starts `fade` seconds into the master, so final frame n is
     // master frame round((start + fade) * fps) + n. Write that down.
-    const fade = Number((options.seconds - result.seconds - result.start).toFixed(3))
+    const fade = result.fade
     await writeFile(join(options.out, 'render-manifest.json'), `${JSON.stringify({
       engine: options.from,
       renderedAt: new Date().toISOString(),

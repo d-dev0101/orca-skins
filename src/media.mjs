@@ -289,6 +289,8 @@ export async function loopFromVideo(source, output, options = {}) {
     height,
     seconds: Number(duration.toFixed(2)),
     start: Number(start.toFixed(2)),
+    fade: Number(fade.toFixed(3)),
+    blend: Number(blend.toFixed(3)),
     slowdown,
     fps: outFps,
     loopPoint: chosen,
