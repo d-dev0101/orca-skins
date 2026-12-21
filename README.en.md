@@ -32,6 +32,15 @@ The project merges two existing ones:
 
 See [Credits](#credits).
 
+## What it looks like
+
+![The Open Sea skin looping under Orca's interface, dark](docs/screenshots/open-sea-dark.png)
+
+Rendered by `tools/preview/preview.mjs`, which uses the **exact** CSS and `<video>`
+element from Orca 1.4.317's renderer, so it shows how the media sits in Orca.
+Previews of macOS system wallpapers are not committed (see
+[docs/screenshots](docs/screenshots/README.md)); render your own after installing.
+
 ## Three built-in skins
 
 | Skin | Source | Media in this repo? |

@@ -6,3 +6,9 @@ build/
 .orca/
 *.log
 tools/ocean/frames/
+
+# Previews are generated locally. Only the ones rendered from our own Open Sea
+# media may be committed; anything derived from a macOS wallpaper may not.
+docs/screenshots/*
+!docs/screenshots/open-sea-*.png
+!docs/screenshots/README.md

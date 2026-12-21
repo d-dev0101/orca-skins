@@ -1,14 +1,24 @@
 {
   "schemaVersion": 1,
   "id": "macos-sonoma-graphic",
-  "name": { "zh": "Sonoma 流光", "en": "Sonoma Graphic" },
+  "name": {
+    "zh": "Sonoma 流光",
+    "en": "Sonoma Graphic"
+  },
   "description": {
     "zh": "macOS 自带的 Sonoma 动态壁纸。素材从本机 /System/Library/Desktop Pictures 读取并现场转码，不随本仓库分发。",
     "en": "The Sonoma motion wallpaper macOS ships. Read from this Mac's /System/Library/Desktop Pictures and transcoded locally; never redistributed with this repository."
   },
   "credit": "Apple Inc. — macOS system wallpaper. Read locally, not redistributed.",
-  "bases": ["dark", "light"],
-  "background": { "opacity": 0.62, "size": "cover", "position": "center" },
+  "bases": [
+    "dark",
+    "light"
+  ],
+  "background": {
+    "opacity": 0.62,
+    "size": "cover",
+    "position": "center"
+  },
   "source": {
     "kind": "macos",
     "candidates": [
@@ -18,5 +28,7 @@
       "heic:Sonoma Horizon/Sonoma Horizon.heic",
       "heic:Sonoma.heic"
     ]
-  }
+  },
+  "preview": "preview.svg",
+  "previewNote": "仓库里只放这张自制的占位缩略图；Apple 的壁纸素材不在仓库内。 / Placeholder only: no Apple artwork is stored in this repository."
 }

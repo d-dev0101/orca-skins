@@ -27,9 +27,28 @@ test('every built-in skin definition is well formed', async () => {
 })
 
 test('no macOS media is committed to the repository', async () => {
+  // The macOS skins are recipes. The only art allowed beside them is the
+  // placeholder thumbnail we drew ourselves; never an Apple wallpaper frame.
+  const allowed = new Set(['skin.json', 'preview.svg'])
+  const media = /\.(mp4|mov|webm|m4v|heic|heif|png|jpe?g|webp|gif|avif|tiff?)$/i
   for (const dir of ['macos-sonoma-graphic', 'macos-aerial']) {
     const files = await readdir(join(repoSkinsDir, dir))
-    assert.deepEqual(files, ['skin.json'], `${dir} ships only its recipe`)
+    for (const file of files) {
+      assert.ok(allowed.has(file), `${dir}/${file} must not be committed`)
+      assert.ok(!media.test(file), `${dir}/${file} looks like wallpaper media`)
+    }
+    const svg = await readFile(join(repoSkinsDir, dir, 'preview.svg'), 'utf8')
+    assert.ok(svg.startsWith('<svg'), `${dir} placeholder is a vector we drew`)
+    assert.ok(!/<image\b/i.test(svg), `${dir} placeholder embeds no bitmap`)
+    assert.ok(!/base64/i.test(svg), `${dir} placeholder embeds no data URI`)
+  }
+})
+
+test('macOS recipes declare their placeholder thumbnail', async () => {
+  for (const dir of ['macos-sonoma-graphic', 'macos-aerial']) {
+    const skin = JSON.parse(await readFile(join(repoSkinsDir, dir, 'skin.json'), 'utf8'))
+    assert.equal(skin.preview, 'preview.svg')
+    assert.ok(skin.previewNote)
   }
 })
 

@@ -31,6 +31,15 @@
 
 详见 [致谢](#致谢)。
 
+## 长这样
+
+![开放海皮肤在 Orca 的界面下面循环播放，深色](docs/screenshots/open-sea-dark.png)
+
+上图是用 `tools/preview/preview.mjs` 渲染的：它用的是 Orca 1.4.317 渲染进程里**一模一样**的
+CSS 和 `<video>` 元素，所以它展示的是素材在 Orca 里会长成什么样。
+macOS 系统壁纸的预览图不提交到仓库（见 [docs/screenshots](docs/screenshots/README.md)），
+装完自己跑一下就能看到。
+
 ## 内置三套皮肤
 
 | 皮肤 | 来源 | 素材在仓库里吗 |

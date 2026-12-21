@@ -1,14 +1,24 @@
 {
   "schemaVersion": 1,
   "id": "macos-aerial",
-  "name": { "zh": "航拍地球", "en": "Aerial Earth" },
+  "name": {
+    "zh": "航拍地球",
+    "en": "Aerial Earth"
+  },
   "description": {
     "zh": "macOS 自带的 Aerial 航拍动态壁纸。素材从本机 /Library/Application Support/com.apple.idleassetsd 读取并现场转码，不随本仓库分发；本机没有下载过 Aerial 时会退回到系统的动态 HEIC 壁纸。",
     "en": "Apple's Aerial motion wallpaper. Read from this Mac's /Library/Application Support/com.apple.idleassetsd and transcoded locally; never redistributed. Falls back to a system dynamic HEIC desktop when no Aerial clip is downloaded."
   },
   "credit": "Apple Inc. — macOS Aerial wallpaper. Read locally, not redistributed.",
-  "bases": ["dark", "light"],
-  "background": { "opacity": 0.58, "size": "cover", "position": "center" },
+  "bases": [
+    "dark",
+    "light"
+  ],
+  "background": {
+    "opacity": 0.58,
+    "size": "cover",
+    "position": "center"
+  },
   "source": {
     "kind": "macos",
     "candidates": [
@@ -20,5 +30,7 @@
       "heic:Radial Sky Blue.heic",
       "system-video:Sonoma/Sonoma Graphic Light Landscape.mov"
     ]
-  }
+  },
+  "preview": "preview.svg",
+  "previewNote": "仓库里只放这张自制的占位缩略图；Apple 的壁纸素材不在仓库内。 / Placeholder only: no Apple artwork is stored in this repository."
 }

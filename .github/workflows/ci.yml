@@ -36,13 +36,30 @@ jobs:
         run: |
           set -e
           for dir in skins/macos-*; do
-            files=$(ls "$dir")
-            if [ "$files" != "skin.json" ]; then
-              echo "✗ $dir must contain only skin.json, found: $files"
+            for file in "$dir"/*; do
+              name=$(basename "$file")
+              case "$name" in
+                skin.json|preview.svg) ;;
+                *) echo "✗ $file must not be committed (recipes and the placeholder only)"; exit 1 ;;
+              esac
+            done
+            if grep -qiE '<image|base64' "$dir/preview.svg"; then
+              echo "✗ $dir/preview.svg embeds a bitmap; the placeholder must be vector we drew"
               exit 1
             fi
           done
-          echo "✓ macOS skins ship recipes only"
+          echo "✓ macOS skins ship recipes and our own placeholder only"
+      - name: No macOS-derived preview may be committed
+        run: |
+          set -e
+          for file in docs/screenshots/*.png; do
+            [ -e "$file" ] || continue
+            case "$(basename "$file")" in
+              open-sea-*.png) echo "✓ $file (rendered from our own media)" ;;
+              *) echo "✗ $file is derived from a system wallpaper; do not commit it"; exit 1 ;;
+            esac
+          done
+
       - name: Every bundled clip fits Orca's limits
         run: |
           set -e

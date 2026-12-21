@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img"
+     aria-label="Placeholder for the Sonoma Graphic skin. No Apple artwork is stored in this repository.">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b1a5e"/>
+      <stop offset="0.45" stop-color="#8d3fa8"/>
+      <stop offset="1" stop-color="#f06f54"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="200" rx="12" fill="url(#g)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2">
+    <path d="M-10 150 C 70 110, 150 170, 330 120"/>
+    <path d="M-10 170 C 80 140, 170 185, 330 145"/>
+  </g>
+  <text x="160" y="96" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif"
+        font-size="17" font-weight="600" fill="#ffffff" fill-opacity="0.95">Sonoma 流光</text>
+  <text x="160" y="118" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif"
+        font-size="11" fill="#ffffff" fill-opacity="0.72">placeholder · read from your Mac</text>
+</svg>
