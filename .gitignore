@@ -13,6 +13,7 @@ docs/screenshots/*
 !docs/screenshots/README.md
 docs/mockups/*
 !docs/mockups/open-sea-*-mockup.png
+!docs/mockups/panel-*-mockup.png
 !docs/mockups/README.md
 docs/comparisons/*
 !docs/comparisons/open-sea-*.png

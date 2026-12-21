@@ -15,6 +15,7 @@ import { listSources } from '../src/registry.mjs'
 import { catalogWithLocal, findAsset, openWallpaperSettings, waitForLocalAsset, catalogAge } from '../src/aerial.mjs'
 import { PROFILES, resolveProfile, detectProfile, readState, writeState } from '../src/profiles.mjs'
 import * as cache from '../src/cache.mjs'
+import { buildStudio, STUDIO_ID } from '../src/studio.mjs'
 
 const out = line => process.stdout.write(`${line}\n`)
 const err = line => process.stderr.write(`${line}\n`)
@@ -40,6 +41,11 @@ Apple Aerial:
   orca-skins build [--force] [--only a,b] [--profile p]
   orca-skins install [--force] [--profile p]
   orca-skins uninstall
+
+面板插件 / The studio panel:
+  orca-skins studio build            生成面板插件目录 / assemble the panel plugin
+  orca-skins studio install          生成并安装（需要授权）/ assemble and install (needs approval)
+  orca-skins studio uninstall        卸载面板插件 / remove the panel plugin
 
 机器与缓存 / Machine and cache:
   orca-skins status                  环境自检 / check this machine
@@ -331,6 +337,55 @@ async function cmdUninstall() {
   out(`✓ 已卸载 / uninstalled: ${match.pluginKey}`)
 }
 
+async function cmdStudio(action, flags) {
+  const sub = action ?? 'build'
+  if (sub === 'uninstall') {
+    const plugins = await listPlugins()
+    const match = plugins.find(plugin => plugin.pluginKey?.endsWith(`.${STUDIO_ID}`))
+    if (!match) { out('面板插件没装 / the studio panel is not installed'); return }
+    const result = await uninstallPlugin(match.pluginKey)
+    if (result.code !== 0) { err(result.parsed?.error?.message ?? result.stderr); process.exitCode = 1; return }
+    out(`✓ 已卸载 / uninstalled: ${match.pluginKey}`)
+    return
+  }
+  const built = await buildStudio()
+  if (flags.json && sub === 'build') return out(JSON.stringify({ outDir: built.outDir, lib: built.lib }, null, 2))
+  out(`✓ 面板插件目录 / studio folder: ${built.outDir}`)
+  out(`  worker 库 / worker library: ${built.lib.length} files`)
+  if (sub === 'build') {
+    out('')
+    out(`装上去 / install it:  orca-skins studio install`)
+    return
+  }
+
+  await pluginSystemOn()
+  const validated = await validatePlugin(built.outDir)
+  if (validated.code !== 0) {
+    err('插件校验失败 / plugin validation failed:')
+    err(validated.parsed?.error?.message ?? validated.stderr ?? validated.stdout)
+    process.exitCode = 1
+    return
+  }
+  const installed = await installPlugin(built.outDir)
+  if (installed.code === 3 || installed.parsed?.error?.code === 'approval_required') {
+    out('')
+    out('这个插件要跑自己的代码（下载、转码、调用 orca），所以需要你明确授权。')
+    out('It runs its own code (downloading, transcoding, calling orca), so it needs your explicit approval.')
+    out('')
+    out(installed.parsed?.error?.message ?? installed.stderr)
+    process.exitCode = 3
+    return
+  }
+  if (installed.code !== 0) {
+    err('安装失败 / install failed:')
+    err(installed.parsed?.error?.message ?? installed.stderr ?? installed.stdout)
+    process.exitCode = 1
+    return
+  }
+  out(`✓ 已安装 / installed: ${installed.parsed?.result?.pluginKey ?? STUDIO_ID}`)
+  out('在 Orca 右侧栏打开 “Skins” 面板 / open the "Skins" panel in Orca\'s right sidebar')
+}
+
 async function cmdPower(choice, flags) {
   if (!choice) {
     const state = await readState()
@@ -448,6 +503,7 @@ async function main() {
     case 'build': return void await cmdBuild(flags)
     case 'install': return cmdInstall(flags)
     case 'uninstall': return cmdUninstall()
+    case 'studio': return cmdStudio(rest[0], flags)
     case 'power': return cmdPower(rest[0], flags)
     case 'cache': return cmdCache(flags)
     case 'status': return cmdStatus(flags)

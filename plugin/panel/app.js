@@ -1,0 +1,280 @@
+/*
+ * The panel.
+ *
+ * It owns no logic that needs a machine: everything that touches the file
+ * system, ffmpeg, Apple's CDN or the Orca CLI happens in the worker, because a
+ * sandboxed panel has no network and cannot start a process. The panel asks
+ * (`orca.plugin.request`) and listens (`orca.plugin.on`).
+ */
+import { createSheen } from './glass.js'
+
+const $ = (id) => document.getElementById(id)
+const el = (tag, className, text) => {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+const PROFILE_LABELS = {
+  full: { zh: '全效', en: 'Full' },
+  eco: { zh: '省电', en: 'Eco' },
+  still: { zh: '静帧', en: 'Still' },
+  auto: { zh: '自动', en: 'Auto' },
+}
+
+const state = {
+  machine: null,
+  skins: [],
+  aerials: [],
+  aerialMeta: null,
+  category: 'all',
+  busy: false,
+}
+
+let sheen = null
+
+function plain() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return reduced || state.machine?.profile?.resolved !== 'full'
+}
+
+function applyGlassMode() {
+  const mode = plain() ? 'plain' : 'full'
+  document.documentElement.dataset.glass = mode
+  sheen?.setPlain(mode === 'plain')
+  // Motes only when nothing else is moving: a still wallpaper is the one case
+  // where a few drifting points are not competing with anything.
+  sheen?.setMotes(mode === 'full' && state.machine?.profile?.resolved === 'still')
+}
+
+function setBusy(on, message) {
+  state.busy = on
+  $('apply').disabled = on
+  $('refresh').disabled = on
+  $('progress').hidden = !on
+  if (message !== undefined) $('note').textContent = message
+  if (!on) $('progress').querySelector('i').style.width = '0%'
+}
+
+function setProgress(fraction) {
+  $('progress').hidden = false
+  $('progress').querySelector('i').style.width = `${Math.round(Math.max(0, Math.min(1, fraction)) * 100)}%`
+}
+
+async function ask(name, input) {
+  const answer = await orca.plugin.request({ name, input, timeoutMs: 15 * 60_000 })
+  return answer.output
+}
+
+/* ---- rendering --------------------------------------------------------- */
+
+function skinRow(skin) {
+  const row = el('div', 'row')
+  const thumb = skin.preview
+    ? Object.assign(el('img', 'thumb'), { src: skin.preview, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })
+    : el('div', 'thumb placeholder', skin.kind === 'remote' ? 'remote' : 'local')
+  // A thumbnail that will not load must not leave a hole in the row.
+  if (thumb.tagName === 'IMG') {
+    thumb.addEventListener('error', () => thumb.replaceWith(el('div', 'thumb placeholder', skin.name.slice(0, 10))), { once: true })
+  }
+  const name = el('div', 'name')
+  name.append(el('b', null, skin.name), el('span', null, skin.detail))
+  const tag = el('span', `tag${skin.available ? ' on' : ''}`, skin.available ? '可用 ready' : '缺素材 missing')
+  row.append(thumb, name, tag)
+  return row
+}
+
+function aerialRow(asset) {
+  const row = el('div', 'row')
+  const thumb = asset.thumbnail
+    ? Object.assign(el('img', 'thumb'), { src: asset.thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })
+    : el('div', 'thumb placeholder', asset.category.en)
+  if (thumb.tagName === 'IMG') {
+    thumb.addEventListener('error', () => thumb.replaceWith(el('div', 'thumb placeholder', asset.category.en)), { once: true })
+  }
+
+  const name = el('div', 'name')
+  name.append(el('b', null, asset.name.en), el('span', null, `${asset.category.zh} / ${asset.category.en}`))
+
+  const action = el('button', 'btn small')
+  if (asset.added) {
+    action.textContent = '已加入 / added'
+    action.disabled = true
+  } else if (asset.availability === 'local') {
+    action.textContent = '加入 / Add'
+    action.addEventListener('click', () => addAerial(asset, action))
+  } else if (state.machine?.canUseSystemSettings) {
+    action.textContent = '去下载 / Get'
+    action.title = '在「系统设置 → 壁纸」里选中它，macOS 会自己下载 / Pick it in System Settings → Wallpaper and macOS downloads it'
+    action.addEventListener('click', () => getViaSystemSettings(asset, action))
+  } else {
+    action.textContent = '加入 / Add'
+    action.title = '构建时从 Apple 流式转码 / streamed from Apple at build time'
+    action.addEventListener('click', () => addAerial(asset, action))
+  }
+
+  row.append(thumb, name, action)
+  return row
+}
+
+function render() {
+  const machine = state.machine
+  if (machine) {
+    const profile = PROFILE_LABELS[machine.profile.resolved] ?? PROFILE_LABELS.full
+    $('headline').textContent = machine.installed
+      ? `已安装 ${machine.installed.themes} 套主题 · ${profile.zh} / ${machine.installed.themes} themes installed · ${profile.en}`
+      : '还没装进 Orca / not installed in Orca yet'
+    $('note').textContent = machine.ffmpeg
+      ? ''
+      : '找不到 ffmpeg，无法转码。先 brew install ffmpeg。/ ffmpeg not found; install it first.'
+    $('note').className = machine.ffmpeg ? 'note' : 'note warn'
+  }
+
+  const skins = $('skins')
+  skins.replaceChildren(...state.skins.map(skinRow))
+  $('skin-count').textContent = `${state.skins.length}`
+
+  const aerials = $('aerials')
+  const filtered = state.category === 'all'
+    ? state.aerials
+    : state.aerials.filter(asset => asset.category.en === state.category)
+  const shown = filtered.slice(0, 24)
+  aerials.replaceChildren(...shown.map(aerialRow))
+  $('aerial-more').textContent = filtered.length > shown.length
+    ? `还有 ${filtered.length - shown.length} 个，用 orca-skins aerial 看全部 / ${filtered.length - shown.length} more; see them all with \`orca-skins aerial\``
+    : ''
+  $('aerial-count').textContent = state.aerialMeta ? `${state.aerialMeta.localCount} / ${state.aerials.length}` : '…'
+  $('aerial-note').textContent = state.aerialMeta?.offline
+    ? '取不到 Apple 清单，显示的是本地缓存。/ Offline: showing the cached catalogue.'
+    : state.machine?.canUseSystemSettings
+      ? '本机已有的直接可用；没有的交给「系统设置 → 壁纸」去下载。/ What this Mac already has is ready to use; the rest is downloaded by System Settings.'
+      : '这台机器没有 macOS 的壁纸机制，素材在构建时从 Apple 流式转码。/ No macOS wallpaper service here, so clips are streamed from Apple at build time.'
+
+  applyGlassMode()
+}
+
+function renderFilters() {
+  const categories = ['all', ...new Set(state.aerials.map(asset => asset.category.en))]
+  const group = $('aerial-filter')
+  group.replaceChildren(...categories.map(category => {
+    const button = el('button', null, category === 'all' ? '全部 All' : category)
+    button.type = 'button'
+    button.setAttribute('aria-pressed', String(state.category === category))
+    button.addEventListener('click', () => { state.category = category; renderFilters(); render() })
+    return button
+  }))
+}
+
+function renderProfiles() {
+  const group = $('profiles')
+  const chosen = state.machine?.profile?.chosen ?? 'auto'
+  group.replaceChildren(...['auto', 'full', 'eco', 'still'].map(id => {
+    const label = PROFILE_LABELS[id]
+    const button = el('button', null, `${label.zh} ${label.en}`)
+    button.type = 'button'
+    button.setAttribute('aria-pressed', String(chosen === id))
+    button.addEventListener('click', async () => {
+      await ask('profile.set', { profile: id })
+      await load()
+    })
+    return button
+  }))
+  const machine = state.machine
+  $('profile-note').textContent = machine
+    ? `这台机器：${machine.machine.cores} 核 · ${machine.machine.memoryGb} GB${machine.machine.appleSilicon ? ' · Apple Silicon' : ''}${machine.machine.battery ? ' · 电池' : ''}${machine.machine.lowPower ? ' · 低电量' : ''}。` +
+      `档位决定编码出来的分辨率和帧率；改完要重新应用。/ The profile decides what gets encoded; apply again after changing it.`
+    : ''
+}
+
+/* ---- actions ----------------------------------------------------------- */
+
+async function addAerial(asset, button) {
+  button.disabled = true
+  button.textContent = '加入中…'
+  try {
+    await ask('aerial.add', { id: asset.id })
+    asset.added = true
+    await load()
+  } catch (error) {
+    button.disabled = false
+    button.textContent = '重试 / Retry'
+    $('note').textContent = String(error?.message ?? error)
+    $('note').className = 'note warn'
+  }
+}
+
+async function getViaSystemSettings(asset, button) {
+  button.disabled = true
+  button.textContent = '系统设置中…'
+  $('note').className = 'note'
+  $('note').textContent = `已打开「系统设置 → 壁纸」。选中 ${asset.name.en}，下载完这里会自动发现。/ Opened System Settings → Wallpaper. Pick ${asset.name.en}; it is picked up here when it lands.`
+  try {
+    const answer = await ask('aerial.systemDownload', { id: asset.id })
+    if (answer.landed) {
+      asset.availability = 'local'
+      asset.added = true
+      await load()
+    } else {
+      button.disabled = false
+      button.textContent = '去下载 / Get'
+      $('note').textContent = '还没等到下载完成。下好以后点「刷新」。/ Not downloaded yet. Press Refresh once it finishes.'
+    }
+  } catch (error) {
+    button.disabled = false
+    button.textContent = '去下载 / Get'
+    $('note').textContent = String(error?.message ?? error)
+    $('note').className = 'note warn'
+  }
+}
+
+async function apply() {
+  setBusy(true, '转码并安装中… / transcoding and installing…')
+  try {
+    const answer = await ask('build.apply', {})
+    setBusy(false, `✓ 装好了 ${answer.themes} 套主题。到 设置 → 外观 → 主题 里选，并把 Background Opacity 调到 1 以下。` +
+      ` / ${answer.themes} themes installed. Pick one in Settings → Appearance and set Background Opacity below 1.`)
+    await load()
+  } catch (error) {
+    setBusy(false, String(error?.message ?? error))
+    $('note').className = 'note warn'
+  }
+}
+
+async function load() {
+  const machine = await ask('state', {})
+  state.machine = machine
+  state.skins = machine.skins
+  renderProfiles()
+  render()
+  try {
+    const catalogue = await ask('aerial.list', {})
+    state.aerials = catalogue.assets
+    state.aerialMeta = catalogue
+    renderFilters()
+    render()
+  } catch (error) {
+    $('aerial-note').textContent = String(error?.message ?? error)
+  }
+}
+
+/* ---- boot -------------------------------------------------------------- */
+
+sheen = createSheen($('sheen'), { plain: window.matchMedia('(prefers-reduced-motion: reduce)').matches })
+$('apply').addEventListener('click', apply)
+$('refresh').addEventListener('click', () => { setBusy(true, '刷新中… / refreshing…'); load().finally(() => setBusy(false, '')) })
+
+orca.plugin.on('build.progress', (payload) => {
+  if (typeof payload.fraction === 'number') setProgress(payload.fraction)
+  if (payload.message) $('note').textContent = payload.message
+})
+
+// The theme can change under us; the glass reads from Orca's variables, so it
+// only needs to re-evaluate which mode it is in.
+orca.on('theme', () => applyGlassMode())
+
+load().catch(error => {
+  $('headline').textContent = '读不到状态 / could not read state'
+  $('note').textContent = String(error?.message ?? error)
+  $('note').className = 'note warn'
+})

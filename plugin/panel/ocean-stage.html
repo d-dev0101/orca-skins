@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Open Sea</title>
+<!--
+  The live Open Sea preview.
+
+  This page exists to give `ocean/ocean.js` exactly the element ids it looks
+  for — loader, loader-title, loader-status, loader-note, ui, sea-state,
+  sea-state-value, time-of-day, time-label, drift, fps — and nothing else. The
+  engine is loaded WITHOUT `?skin=1`, so it runs in its full mode and wires up
+  every one of its own controls itself: the SEA STATE and TIME OF DAY uniforms
+  with the original mapping and the DUSK / GOLDEN HOUR / AFTERNOON / MIDDAY
+  labels, the DRIFT auto-rotate toggle, the FPS readout, OrbitControls damping
+  with drag to orbit and scroll to zoom, the loading screen and the WebGPU
+  error states.
+
+  Not one line of the engine is changed. The markup and styling here are ours;
+  every behaviour behind them is the original's.
+-->
+<link rel="stylesheet" href="./ocean/styles.css" />
+<style>
+  html, body { margin: 0; height: 100%; background: #05070a; overflow: hidden; }
+  body { font-family: -apple-system, system-ui, sans-serif; color: #fff; }
+  canvas { display: block; touch-action: none; }
+
+  /* Loading and error states, driven by the engine's own class changes. */
+  #loader {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-content: center;
+    gap: 9px; text-align: center; background: #05070a;
+    transition: opacity 900ms cubic-bezier(.22,.61,.26,1);
+  }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #loader-title { font-size: 15px; letter-spacing: .34em; font-weight: 500; }
+  #loader-status, #loader-note {
+    font-family: ui-monospace, Menlo, monospace; font-size: 9px;
+    letter-spacing: .14em; text-transform: uppercase; opacity: .6;
+    max-width: 240px; margin: 0 auto; line-height: 1.7;
+  }
+  #loader-note { text-transform: none; letter-spacing: .02em; }
+  #bar { width: 140px; height: 2px; margin: 4px auto 0; background: rgba(255,255,255,.14); overflow: hidden; border-radius: 2px; }
+  #bar i { display: block; width: 36%; height: 100%; background: #8fe9e4; animation: sweep 1.5s ease-in-out infinite; }
+  @keyframes sweep { 0% { transform: translateX(-120%); } 100% { transform: translateX(380%); } }
+  #loader.error #bar { display: none; }
+  #loader.error #loader-title { color: #ff8a70; }
+
+  /* The controls, in the same glass language as the rest of the panel. */
+  #ui {
+    position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 10;
+    padding: 9px 11px 11px; border-radius: 14px;
+    background: rgba(8, 11, 16, .52);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 1px 0 0 rgba(255,255,255,.14) inset, 0 -1px 0 0 rgba(0,0,0,.2) inset;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 760ms cubic-bezier(.22,.61,.26,1), transform 760ms cubic-bezier(.22,.61,.26,1);
+  }
+  #ui.visible { opacity: 1; transform: none; }
+  .line {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: ui-monospace, Menlo, monospace; font-size: 8.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.52);
+    margin-bottom: 4px;
+  }
+  .line b { color: #fff; font-weight: 500; }
+  .field + .field { margin-top: 8px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.2); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%;
+    background: #8fe9e4; box-shadow: 0 0 10px rgba(143,233,228,.55); transition: transform 180ms cubic-bezier(.22,.61,.26,1);
+  }
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.25); }
+  input[type=range]:focus-visible { outline: 2px solid #8fe9e4; outline-offset: 4px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+  #drift {
+    font-family: ui-monospace, Menlo, monospace; font-size: 8.5px; letter-spacing: .16em;
+    padding: 4px 11px; border-radius: 999px; cursor: pointer; color: rgba(255,255,255,.55);
+    background: transparent; border: 1px solid rgba(255,255,255,.16);
+    transition: color 420ms cubic-bezier(.22,.61,.26,1), background 420ms cubic-bezier(.22,.61,.26,1), border-color 420ms cubic-bezier(.22,.61,.26,1), transform 180ms cubic-bezier(.22,.61,.26,1);
+  }
+  #drift.active { color: #d9fffc; background: rgba(143,233,228,.18); border-color: rgba(143,233,228,.5); }
+  #drift:active { transform: scale(.96); }
+  #drift:focus-visible { outline: 2px solid #8fe9e4; outline-offset: 2px; }
+  #fps { font-family: ui-monospace, Menlo, monospace; font-size: 8.5px; letter-spacing: .14em; color: rgba(255,255,255,.5); }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <div id="loader">
+    <div id="loader-title">OPEN SEA</div>
+    <div id="bar"><i></i></div>
+    <div id="loader-status">INITIALIZING RENDERER…</div>
+    <div id="loader-note"></div>
+  </div>
+
+  <div id="ui">
+    <div class="field">
+      <div class="line"><span>Sea state</span><b id="sea-state-value">45</b></div>
+      <input id="sea-state" type="range" min="0" max="100" value="45" aria-label="Sea state" />
+    </div>
+    <div class="field">
+      <div class="line"><span>Time of day</span><b id="time-label">AFTERNOON</b></div>
+      <input id="time-of-day" type="range" min="0" max="100" value="55" aria-label="Time of day" />
+    </div>
+    <div class="foot">
+      <button id="drift" class="active" type="button" aria-pressed="true">DRIFT</button>
+      <span id="fps">-- FPS</span>
+    </div>
+  </div>
+
+  <script type="module" src="./ocean/ocean.js"></script>
+</body>
+</html>

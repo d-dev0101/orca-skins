@@ -1,0 +1,66 @@
+{
+ "ffmpeg": true,
+ "orca": true,
+ "canUseSystemSettings": true,
+ "platform": "darwin",
+ "home": "/Users/dai/.orca-skins",
+ "skins": [
+  {
+   "id": "macos-aerial",
+   "name": "航拍地球 / Aerial Earth",
+   "detail": "aerial",
+   "available": true,
+   "kind": "macos",
+   "preview": "../worker/skins/macos-aerial/preview.svg"
+  },
+  {
+   "id": "macos-sonoma-graphic",
+   "name": "Sonoma 流光 / Sonoma Graphic",
+   "detail": "system-video",
+   "available": true,
+   "kind": "macos",
+   "preview": "../worker/skins/macos-sonoma-graphic/preview.svg"
+  },
+  {
+   "id": "open-sea",
+   "name": "开放海 / Open Sea",
+   "detail": "system-video",
+   "available": true,
+   "kind": "bundled",
+   "preview": "../worker/skins/open-sea/assets/open-sea.webp"
+  },
+  {
+   "id": "aerial-barracuda",
+   "name": "Barracuda",
+   "detail": "Apple · 远端 remote",
+   "available": true,
+   "kind": "remote",
+   "preview": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/BO_A018_C029.jpg"
+  },
+  {
+   "id": "aerial-palau-jellies",
+   "name": "Palau Jellies",
+   "detail": "system-video",
+   "available": true,
+   "kind": "remote",
+   "preview": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/PA_A001_C007.jpg"
+  }
+ ],
+ "installed": {
+  "pluginKey": "local.wallpaper-skins",
+  "version": "0.1.0",
+  "themes": 10
+ },
+ "profile": {
+  "chosen": "auto",
+  "resolved": "full",
+  "video": true
+ },
+ "machine": {
+  "cores": 18,
+  "memoryGb": 64,
+  "appleSilicon": true,
+  "battery": false,
+  "lowPower": false
+ }
+}

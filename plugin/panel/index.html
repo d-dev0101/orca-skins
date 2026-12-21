@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Orca Skins</title>
+<link rel="stylesheet" href="./glass.css" />
+</head>
+<body>
+  <canvas id="sheen" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <section class="glass card" id="head">
+      <p class="eyebrow">Dynamic wallpaper</p>
+      <h1>Orca Skins</h1>
+      <p class="sub" id="headline">读取中… / loading…</p>
+      <div class="toolbar">
+        <button class="btn primary" id="apply" type="button">应用 / Apply</button>
+        <button class="btn" id="refresh" type="button">刷新 / Refresh</button>
+      </div>
+      <div class="progress" hidden id="progress"><i></i></div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <section class="glass card">
+      <div class="spread">
+        <h2 style="margin:0">皮肤 / Skins</h2>
+        <span class="tag" id="skin-count"></span>
+      </div>
+      <div class="rows" id="skins"></div>
+    </section>
+
+    <section class="glass card" id="ocean-card">
+      <div class="spread">
+        <h2 style="margin:0">开放海 / Open Sea</h2>
+        <span class="tag">live</span>
+      </div>
+      <p class="sub" style="margin:0 0 9px">原项目的 WebGPU 海洋在这里实时跑，控件就是它自己的。<br />The original WebGPU ocean, running live, with its own controls.</p>
+      <div class="preview">
+        <iframe id="ocean" title="Open Sea live preview" src="./ocean-stage.html" allow="autoplay"></iframe>
+        <span class="hint">drag to orbit — scroll to zoom</span>
+      </div>
+    </section>
+
+    <section class="glass card">
+      <div class="spread">
+        <h2 style="margin:0">Apple Aerial</h2>
+        <span class="tag" id="aerial-count"></span>
+      </div>
+      <p class="sub" style="margin:0 0 9px" id="aerial-note"></p>
+      <div class="segmented" id="aerial-filter" role="group" aria-label="Category"></div>
+      <div class="rows" id="aerials" style="margin-top:10px"></div>
+      <p class="note" id="aerial-more"></p>
+    </section>
+
+    <section class="glass card">
+      <h2>省电 / Power</h2>
+      <div class="segmented" id="profiles" role="group" aria-label="Power profile"></div>
+      <p class="note" id="profile-note"></p>
+    </section>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

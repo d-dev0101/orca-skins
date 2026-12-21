@@ -1,0 +1,201 @@
+/*
+ * The studio worker.
+ *
+ * Everything the panel cannot do lives here, because a sandboxed panel has no
+ * network and cannot start a process: reading the macOS wallpaper folders,
+ * fetching Apple's catalogue, running ffmpeg, opening System Settings, and
+ * handing the finished plugin folder to `orca plugin install`.
+ *
+ * The library under ./lib is this repository's own src/, copied in by
+ * `orca-skins studio build` — a plugin may only load files inside itself.
+ */
+
+const lib = (name) => import(`./lib/${name}.mjs`)
+
+/** Keep a long job's chatter down to something a panel can render. */
+function throttle(fn, everyMs) {
+  let last = 0
+  return (...args) => {
+    const now = Date.now()
+    if (now - last < everyMs) return
+    last = now
+    fn(...args)
+  }
+}
+
+/**
+ * Where the panel should load a skin's thumbnail from. A remote entry keeps
+ * Apple's own URL — referenced, never fetched to disk. A built-in one points
+ * at a file inside this plugin, relative to the panel's own folder.
+ */
+function previewFor(skin) {
+  const remote = skin.source?.thumbnail
+  if (typeof remote === 'string' && /^https?:/.test(remote)) return remote
+  if (typeof skin.preview === 'string' && /^https?:/.test(skin.preview)) return skin.preview
+  if (typeof skin.preview === 'string' && skin.preview) return `../worker/skins/${skin.id}/${skin.preview}`
+  if (skin.source?.kind === 'bundled' && skin.source.image) return `../worker/skins/${skin.id}/${skin.source.image}`
+  return null
+}
+
+async function describeSkins() {
+  const { loadSkins, resolveSource } = await lib('skins')
+  const skins = await loadSkins()
+  const rows = []
+  for (const skin of skins) {
+    const source = await resolveSource(skin).catch(() => null)
+    rows.push({
+      id: skin.id,
+      name: skin.name.zh === skin.name.en ? skin.name.en : `${skin.name.zh} / ${skin.name.en}`,
+      detail: source ? (source.remote ? 'Apple · 远端 remote' : source.kind) : '本机缺素材 / not here',
+      available: Boolean(source),
+      kind: skin.source?.kind ?? 'bundled',
+      // Our own skins carry a poster inside the plugin; Apple's reference
+      // Apple's own snapshot URL, which is shown and never downloaded.
+      preview: previewFor(skin),
+    })
+  }
+  return rows
+}
+
+export default function activate(orca) {
+  orca.panels.handle('state', async () => {
+    const [{ paths }, profiles, { findFfmpeg }, { findOrca, listPlugins }, { isMac }] = await Promise.all([
+      lib('paths'), lib('profiles'), lib('media'), lib('orca'), lib('macos'),
+    ])
+    const [ffmpeg, orcaBin, state, skins] = await Promise.all([
+      findFfmpeg(), findOrca(), profiles.readState(), describeSkins(),
+    ])
+    const resolved = await profiles.resolveProfile(state.profile ?? 'auto')
+    const plugins = orcaBin ? await listPlugins() : []
+    const installed = plugins.find(plugin => plugin.pluginKey?.endsWith('.wallpaper-skins')) ?? null
+    let themes = 0
+    if (installed) {
+      try {
+        const { readFile } = await import('node:fs/promises')
+        const { join } = await import('node:path')
+        const manifest = JSON.parse(await readFile(join(paths.plugin, 'orca-plugin.json'), 'utf8'))
+        themes = manifest.contributes?.themes?.length ?? 0
+      } catch { themes = 0 }
+    }
+    return {
+      ffmpeg: Boolean(ffmpeg),
+      orca: Boolean(orcaBin),
+      canUseSystemSettings: isMac(),
+      platform: process.platform,
+      home: paths.home,
+      skins,
+      installed: installed ? { pluginKey: installed.pluginKey, version: installed.version, themes } : null,
+      profile: { chosen: state.profile ?? 'auto', resolved: resolved.id, video: resolved.video },
+      machine: {
+        cores: resolved.detected.cores,
+        memoryGb: resolved.detected.memoryGb,
+        appleSilicon: resolved.detected.appleSilicon,
+        battery: resolved.detected.battery,
+        lowPower: resolved.detected.lowPower,
+      },
+    }
+  })
+
+  orca.panels.handle('aerial.list', async () => {
+    const { catalogWithLocal } = await lib('aerial')
+    const { loadSkins } = await lib('skins')
+    const [catalogue, skins] = await Promise.all([catalogWithLocal(), loadSkins()])
+    const added = new Set(skins.map(skin => String(skin.source?.ref ?? '').toUpperCase()).filter(Boolean))
+    return {
+      fetchedAt: catalogue.fetchedAt,
+      offline: catalogue.offline ?? false,
+      localCount: catalogue.localCount,
+      assets: catalogue.assets.map(asset => ({
+        id: asset.id,
+        name: asset.name,
+        category: asset.category,
+        thumbnail: asset.thumbnail,
+        availability: asset.availability,
+        added: added.has(asset.id),
+      })),
+    }
+  })
+
+  orca.panels.handle('aerial.add', async ({ id }) => {
+    const { catalogWithLocal, findAsset } = await lib('aerial')
+    const catalogue = await catalogWithLocal()
+    const asset = await findAsset(id, catalogue.assets)
+    if (!asset) throw new Error(`no aerial with id ${id}`)
+    return registerAerial(asset)
+  })
+
+  orca.panels.handle('aerial.systemDownload', async ({ id }) => {
+    const { catalogWithLocal, findAsset, openWallpaperSettings, waitForLocalAsset } = await lib('aerial')
+    const catalogue = await catalogWithLocal()
+    const asset = await findAsset(id, catalogue.assets)
+    if (!asset) throw new Error(`no aerial with id ${id}`)
+    if (asset.localPath) { await registerAerial(asset); return { landed: true, path: asset.localPath } }
+
+    const opened = await openWallpaperSettings()
+    if (!opened.opened) throw new Error(opened.reason ?? 'could not open System Settings')
+    orca.log(`opened Wallpaper settings for ${asset.name.en}`)
+    // macOS downloads it; we watch its folder rather than ask the user to come
+    // back and press anything.
+    const landed = await waitForLocalAsset(asset.id, { timeoutMs: 8 * 60_000 })
+    if (!landed) return { landed: false }
+    await registerAerial(asset)
+    return { landed: true, path: landed.path }
+  })
+
+  orca.panels.handle('profile.set', async ({ profile }) => {
+    const { writeState } = await lib('profiles')
+    if (!['auto', 'full', 'eco', 'still'].includes(profile)) throw new Error(`unknown profile ${profile}`)
+    await writeState({ profile })
+    return { profile }
+  })
+
+  orca.panels.handle('build.apply', async () => {
+    const { buildPlugin } = await lib('build')
+    const { readState } = await lib('profiles')
+    const { validatePlugin, installPlugin, pluginSystemOn } = await lib('orca')
+    const cache = await lib('cache')
+
+    const post = throttle((message, fraction) => orca.panels.post('build.progress', { message, fraction }), 250)
+    const state = await readState()
+    const result = await buildPlugin({
+      profileChoice: state.profile ?? 'auto',
+      onProgress: message => post(message),
+      onEncodeProgress: fraction => post(undefined, fraction),
+    })
+    if (!result.themes.length) throw new Error('no skin could be built on this machine')
+
+    await cache.sweep()
+    await pluginSystemOn()
+    const validated = await validatePlugin(result.outDir)
+    if (validated.code !== 0) throw new Error(validated.parsed?.error?.message ?? 'plugin validation failed')
+    const installed = await installPlugin(result.outDir)
+    if (installed.code !== 0) throw new Error(installed.parsed?.error?.message ?? 'install failed')
+    return { themes: result.themes.length, profile: result.profile.id, pluginKey: installed.parsed?.result?.pluginKey ?? null }
+  })
+
+  async function registerAerial(asset) {
+    const { mkdir, writeFile } = await import('node:fs/promises')
+    const { join } = await import('node:path')
+    const { paths } = await lib('paths')
+    const { slugify } = await lib('import')
+    const id = `aerial-${slugify(asset.name.en)}`
+    const dir = join(paths.skins, id)
+    await mkdir(dir, { recursive: true })
+    const skin = {
+      schemaVersion: 1,
+      id,
+      name: { zh: asset.name.zh, en: asset.name.en },
+      description: {
+        zh: `Apple Aerial（${asset.category.zh}）。视频留在 Apple 的服务器或 macOS 自己的目录里，只在本机转码。`,
+        en: `Apple Aerial (${asset.category.en}). The video stays with Apple or in macOS's own folder and is transcoded locally.`,
+      },
+      credit: 'Apple Inc. — Aerial wallpaper. Read from Apple or from macOS, never redistributed.',
+      bases: ['dark', 'light'],
+      background: { opacity: 0.58, size: 'cover', position: 'center' },
+      preview: asset.thumbnail ?? null,
+      source: { kind: 'remote', registry: 'apple-aerial', ref: asset.id, name: asset.name.en, url: asset.url, thumbnail: asset.thumbnail },
+    }
+    await writeFile(join(dir, 'skin.json'), `${JSON.stringify(skin, null, 2)}\n`, 'utf8')
+    return { id, dir }
+  }
+}

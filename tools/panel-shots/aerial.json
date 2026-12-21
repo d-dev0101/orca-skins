@@ -1,0 +1,607 @@
+{
+ "fetchedAt": "2026-12-21T21:29:53.758Z",
+ "offline": false,
+ "localCount": 17,
+ "assets": [
+  {
+   "id": "AC9C09DD-1D97-4013-A09F-B0F5259E64C3",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "49790B7C-7D8C-466C-A09E-83E38B6BE87A",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "802866E6-4AAF-4A69-96EA-C582651391F1",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "BAF76353-3475-4855-B7E1-CE96CC9BC3A7",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "E4ED0B22-EB81-4D4F-A29E-7E1EA6B6D980",
+   "name": {
+    "en": "Greenland",
+    "zh": "Greenland"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "30313BC1-BF20-45EB-A7B1-5A6FFDBD2488",
+   "name": {
+    "en": "Hong Kong",
+    "zh": "Hong Kong"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "6E2FC8AC-832D-46CF-B306-BB2A05030C17",
+   "name": {
+    "en": "Liwa",
+    "zh": "Liwa"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "829E69BA-BB53-4841-A138-4DF0C2A74236",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "30A2A488-E708-42E7-9A90-B749A407AE1C",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "B730433D-1B3B-4B99-9500-A286BF7A9940",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "A284F0BF-E690-4C13-92E2-4672D93E8DE5",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "391BDF6E-3279-4CE1-9CA5-0F82811452D7",
+   "name": {
+    "en": "Seals",
+    "zh": "Seals"
+   },
+   "category": {
+    "key": null,
+    "en": "Aerial",
+    "zh": "航拍"
+   },
+   "thumbnail": null,
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "9680B8EB-CE2A-4395-AF41-402801F4D6A6",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/DB_D011_C010.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "876D51F4-3D78-4221-8AD2-F9E78C0FD9B9",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/DB_D008_C010.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "00BA71CD-2C54-415A-A68A-8358E677D750",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/DB_D002_C003.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "E991AC0C-F272-44D8-88F3-05F44EDFE3AE",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/DB_D001_C001.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "3FFA2A97-7D28-49EA-AA39-5BC9051B2745",
+   "name": {
+    "en": "Dubai",
+    "zh": "Dubai"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/DB_D001_C005.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "E99FA658-A59A-4A2D-9F3B-58E7BDC71A9A",
+   "name": {
+    "en": "Hong Kong",
+    "zh": "Hong Kong"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/HK_B005_C011.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "C8559883-6F3E-4AF2-8960-903710CD47B7",
+   "name": {
+    "en": "Hong Kong",
+    "zh": "Hong Kong"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/HK_H004_C010.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "024891DE-B7F6-4187-BFE0-E6D237702EF0",
+   "name": {
+    "en": "Hong Kong",
+    "zh": "Hong Kong"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/HK_H004_C013.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "FE8E1F9D-59BA-4207-B626-28E34D810D0A",
+   "name": {
+    "en": "Hong Kong",
+    "zh": "Hong Kong"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/HK_H004_C008.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "A5AAFF5D-8887-42BB-8AFD-867EF557ED85",
+   "name": {
+    "en": "London",
+    "zh": "London"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/L007_C007.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "F604AF56-EA77-4960-AEF7-82533CC1A8B3",
+   "name": {
+    "en": "London",
+    "zh": "London"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/L012_C002.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "58754319-8709-4AB0-8674-B34F04E7FFE2",
+   "name": {
+    "en": "London",
+    "zh": "London"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/L010_C006.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "7F4C26C2-67C2-4C3A-8F07-8A7BF6148C97",
+   "name": {
+    "en": "London",
+    "zh": "London"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/L004_C011.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "92E48DE9-13A1-4172-B560-29B4668A87EE",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A008_C004.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "35693AEA-F8C4-4A80-B77D-C94B20A68956",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A005_C009.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "F5804DD6-5963-40DA-9FA0-39C0C6E6DEF9",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A011_C003.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "EC67726A-8212-4C5E-83CF-8412932740D2",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A006_C004.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "CE279831-1CA7-4A83-A97B-FF1E20234396",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A006_C008.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "89B1643B-06DD-4DEC-B1B0-774493B0F7B7",
+   "name": {
+    "en": "Los Angeles",
+    "zh": "Los Angeles"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/LA_A009_C009.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "44166C39-8566-4ECA-BD16-43159429B52F",
+   "name": {
+    "en": "New York",
+    "zh": "New York"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/N013_C004.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "3BA0CFC7-E460-4B59-A817-B97F9EBB9B89",
+   "name": {
+    "en": "New York",
+    "zh": "New York"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/N008_C009.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "640DFB00-FBB9-45DA-9444-9F663859F4BC",
+   "name": {
+    "en": "New York",
+    "zh": "New York"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/N008_C003.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "840FE8E4-D952-4680-B1A7-AC5BACA2C1F8",
+   "name": {
+    "en": "New York",
+    "zh": "New York"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/N003_C006.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "72B4390D-DF1D-4D51-B179-229BBAEFFF2C",
+   "name": {
+    "en": "San Francisco",
+    "zh": "San Francisco"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/A013_C012.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "3E94AE98-EAF2-4B09-96E3-452F46BC114E",
+   "name": {
+    "en": "San Francisco",
+    "zh": "San Francisco"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/A015_C018.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "DE851E6D-C2BE-4D9F-AB54-0F9CE994DC51",
+   "name": {
+    "en": "San Francisco",
+    "zh": "San Francisco"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/A006_C003.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "4AD99907-9E76-408D-A7FC-8429FF014201",
+   "name": {
+    "en": "San Francisco",
+    "zh": "San Francisco"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/A013_C004.jpg",
+   "availability": "remote",
+   "added": false
+  },
+  {
+   "id": "EE533FBD-90AE-419A-AD13-D7A60E2015D6",
+   "name": {
+    "en": "San Francisco",
+    "zh": "San Francisco"
+   },
+   "category": {
+    "key": "AerialCategoryCities",
+    "en": "Cityscape",
+    "zh": "城市"
+   },
+   "thumbnail": "https://sylvan.apple.com/Aerials/jjGqDwCNrOsVJ4of6uSVr/snapshots/A008_C007.jpg",
+   "availability": "remote",
+   "added": false
+  }
+ ]
+}

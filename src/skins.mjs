@@ -39,6 +39,7 @@ function normalizeSkin(raw, dir, origin) {
     // duplicated and nothing judders. See docs/pacing.md.
     slowdown: Number(raw.slowdown) > 1 ? Math.min(2.5, Number(raw.slowdown)) : 1,
     tokens: raw.tokens ?? null,
+    preview: raw.preview ?? null,
     source: raw.source ?? { kind: 'bundled' },
     enabled: raw.enabled !== false,
   }

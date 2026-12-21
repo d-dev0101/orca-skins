@@ -1,0 +1,31 @@
+{
+  "manifestVersion": 2,
+  "id": "skin-studio",
+  "name": "Orca Skins Studio",
+  "version": "0.1.0",
+  "description": "动态壁纸皮肤的控制面板：浏览、导入、下载 Apple Aerial、实时调开放海。壁纸本身由 wallpaper-skins 这个纯内容插件提供，只想要壁纸不必装这个。",
+  "author": { "name": "d-dev0101", "url": "https://github.com/d-dev0101" },
+  "repository": "https://github.com/d-dev0101/orca-skins",
+  "homepage": "https://github.com/d-dev0101/orca-skins",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.291" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "skins",
+        "title": "Skins",
+        "icon": { "path": "M3 16c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2M3 11c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2M3 6c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2", "mode": "stroke" },
+        "entry": "panel/index.html",
+        "ui": "html",
+        "whenHidden": "close"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" }
+  ]
+}
