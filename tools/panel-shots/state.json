@@ -6,6 +6,14 @@
  "home": "/Users/dai/.orca-skins",
  "skins": [
   {
+   "id": "aurora",
+   "name": "极光 / Aurora",
+   "detail": "system-video",
+   "available": true,
+   "kind": "bundled",
+   "preview": "../worker/skins/aurora/assets/aurora.webp"
+  },
+  {
    "id": "macos-aerial",
    "name": "航拍地球 / Aerial Earth",
    "detail": "aerial",
@@ -49,7 +57,7 @@
  "installed": {
   "pluginKey": "local.wallpaper-skins",
   "version": "0.1.0",
-  "themes": 10
+  "themes": 2
  },
  "profile": {
   "chosen": "auto",

@@ -44,6 +44,23 @@ test('no macOS media is committed to the repository', async () => {
   }
 })
 
+test('every bundled clip is ours and fits Orca', async () => {
+  // Only media we have the right to redistribute may be committed, and each
+  // clip has to be inside Orca's 8 MiB ceiling before anyone installs it.
+  const { stat } = await import('node:fs/promises')
+  for (const dir of ['open-sea', 'aurora']) {
+    const skin = JSON.parse(await readFile(join(repoSkinsDir, dir, 'skin.json'), 'utf8'))
+    assert.equal(skin.source.kind, 'bundled', `${dir} ships its own media`)
+    assert.equal(skin.license, 'MIT', `${dir} must be ours to redistribute`)
+    assert.ok(skin.credit, `${dir} records where its media came from`)
+    const clip = join(repoSkinsDir, dir, skin.source.video)
+    const info = await stat(clip)
+    assert.ok(info.size <= 8 * 1024 * 1024, `${dir} clip is ${info.size} bytes, over Orca's ceiling`)
+    assert.ok(!/idleassetsd|Desktop Pictures|sylvan/i.test(JSON.stringify(skin)),
+      `${dir} must not be sourced from Apple`)
+  }
+})
+
 test('macOS recipes declare their placeholder thumbnail', async () => {
   for (const dir of ['macos-sonoma-graphic', 'macos-aerial']) {
     const skin = JSON.parse(await readFile(join(repoSkinsDir, dir, 'skin.json'), 'utf8'))

@@ -120,6 +120,7 @@ jobs:
         run: |
           set -e
           limit=$((8 * 1024 * 1024))
+          total=0
           found=0
           for file in $(find skins -name '*.mp4' -o -name '*.webm'); do
             size=$(stat -c%s "$file")
@@ -128,6 +129,14 @@ jobs:
               echo "✗ $file is $size bytes, over Orca's 8 MiB ceiling"
               exit 1
             fi
+            total=$((total + size))
             echo "✓ $file ($size bytes)"
           done
+          # The whole bundle has to stay sane: an Orca plugin is capped at
+          # 50 MiB and nobody wants to clone a hundred megabytes of video.
+          if [ "$total" -gt $((25 * 1024 * 1024)) ]; then
+            echo "✗ bundled clips total $total bytes, over the 25 MB budget"
+            exit 1
+          fi
+          echo "✓ bundled clips total $total bytes"
           [ "$found" = 1 ] || echo "no bundled clips"

@@ -189,9 +189,12 @@ async function framePsnr(ffmpeg, source, timeA, timeB, extraInput = []) {
  */
 async function bestLoopLength(ffmpeg, source, { start, fade, target, available, extraInput, onProgress }) {
   const candidates = []
+  // Never search below the 30-second floor the pacing budget sets: a better
+  // seam is not worth a loop that reads as a repeat.
+  const floor = Math.min(30, target)
   for (let delta = -4; delta <= 4; delta += 1) {
     const duration = target + delta * 1.0
-    if (duration < 20) continue
+    if (duration < floor) continue
     if (start + duration + fade + 0.5 > available) continue
     candidates.push(Number(duration.toFixed(3)))
   }

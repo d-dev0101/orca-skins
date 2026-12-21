@@ -67,13 +67,7 @@ const CLOCK = `
 
 // A wallpaper has no chrome, and the camera must not drift: over 30 seconds a
 // slow orbit never returns to where it started, so the loop could only cut.
-const BAKE = `
-(() => {
-  const style = document.createElement('style')
-  style.textContent = '#ui,#hint,#loader,#fps{display:none !important}'
-  document.documentElement.append(style)
-})()
-`
+const BAKE = '#ui, #hint, #loader, #fps, #vignette { display: none !important }'
 
 async function serve(root) {
   const server = createServer(async (request, response) => {
@@ -103,9 +97,9 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1 })
     page.on('pageerror', error => process.stderr.write(`! page error: ${error.message}\n`))
     await page.addInitScript(CLOCK)
-    await page.addInitScript(BAKE)
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' })
     await page.locator('canvas').waitFor({ state: 'attached', timeout: 60_000 })
+    await page.addStyleTag({ content: BAKE })
     if (!options.drift) {
       // Stop the orbit without touching the scene's source.
       await page.evaluate(() => {

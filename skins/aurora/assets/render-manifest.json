@@ -1,0 +1,32 @@
+{
+  "scene": "/Users/dai/deepseek/orca-skins/scenes/aurora",
+  "renderedAt": "2026-12-21T22:57:59.956Z",
+  "request": {
+    "scene": "/Users/dai/deepseek/orca-skins/scenes/aurora",
+    "name": "aurora",
+    "out": "/Users/dai/deepseek/orca-skins/skins/aurora/assets",
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "seconds": 40,
+    "warmup": 150,
+    "drift": false
+  },
+  "clip": {
+    "bytes": 5029118,
+    "bitrate": 1835,
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "seconds": 32,
+    "start": 1.17,
+    "fade": 1.667,
+    "blend": 1.267,
+    "slowdown": 1,
+    "loopPoint": {
+      "duration": 32,
+      "psnr": 33.308999,
+      "searched": 5
+    }
+  }
+}

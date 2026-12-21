@@ -12,8 +12,15 @@ is listed, and each ends with a checklist you tick line by line.
 | 提示词 | 场景 | 实现 | 皮肤 |
 | --- | --- | --- | --- |
 | [`open-sea.md`](open-sea.md) | 开放海 · Gerstner 涌浪 | [open-sea-skin](https://github.com/d-dev0101/open-sea-skin)（原版，MIT） | `open-sea` |
-| [`aurora.md`](aurora.md) | 极光与星空 | `scenes/aurora/` | `aurora` |
-| [`drift.md`](drift.md) | 缓流 · 域扭曲流场 | `scenes/drift/` | `drift` |
+| [`aurora.md`](aurora.md) | 极光与星空 | [`scenes/aurora/`](../scenes/aurora/) | `aurora` ✅ |
+| [`drift.md`](drift.md) | 缓流 · 域扭曲流场 | 未实现 / not built | — |
+
+`drift` 的规格写好了但没有实现：这一版只发了达到 open-sea 水准的两套。
+按「宁缺毋滥」，凑数的场景会拉低整个插件的观感。
+
+`drift` is specified but not built: this release ships only the two that reach
+Open Sea's standard. Under "fewer and better", a scene added to make up a number
+drags the whole thing down.
 
 ## 为什么这么写
 

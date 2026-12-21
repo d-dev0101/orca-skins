@@ -61,10 +61,15 @@ asks you about it explicitly.
 | Skin | Source | Media in this repo? |
 | --- | --- | --- |
 | 🌊 **Open Sea** | open-sea-skin's WebGPU ocean, rendered offline | ✅ yes (ours, MIT) |
+| 🌌 **Aurora** | our own WebGPU scene ([`scenes/aurora`](scenes/aurora/)), rendered offline | ✅ yes (ours, MIT) |
 | 🌈 **Sonoma Graphic** | macOS `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ no — read from your Mac |
 | 🛰️ **Aerial Earth** | An Aerial macOS already downloaded, else a system dynamic HEIC | ❌ no — read from your Mac |
 
 Plus **127 more from the Apple Aerial source**, one click each (below).
+
+Of the four built-ins, two carry our own media (Open Sea and Aurora, about 11 MB
+together) and two are recipes — transcoded from this machine's macOS wallpapers
+at install time, with only a `skin.json` and a placeholder we drew in the repo.
 
 > **About copyright**: macOS wallpapers and Apple Aerial belong to Apple.
 > This repository ships **no Apple media at all**, not even a thumbnail — the list
@@ -298,7 +303,14 @@ node tools/ocean/render.mjs --from /path/to/open-sea-skin --seconds 36
 ```
 
 It drives the original project's WebGPU ocean on a virtual clock, screenshots every
-frame, and encodes a seamless loop. Baking turns the camera drift off — one line, in
+frame, and encodes a seamless loop. Aurora uses the same pipeline over
+[`scenes/aurora`](scenes/aurora/):
+
+```sh
+node tools/scene/shot.mjs   --scene scenes/aurora --at 0,10,20,30   # look at it
+node tools/scene/render.mjs --scene scenes/aurora --name aurora     # bake it
+```
+ Baking turns the camera drift off — one line, in
 the render's temp copy, never in the engine's own file — because over 30 seconds that
 slow orbit never returns to where it started and the loop could only ever cut. The
 panel's live preview keeps DRIFT as the original has it.

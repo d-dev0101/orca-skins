@@ -163,7 +163,7 @@ const CURTAINS = 4
 
 function curtainMaterial(index) {
   const phase = float(index * 1.37)
-  const speed = float(0.012 + index * 0.0035)
+  const speed = float(0.052 + index * 0.015)
   const height = 1200
   // Arc centre and half-width, in radians. Offsetting each layer is what makes
   // four sheets read as one drifting band instead of concentric tubes.

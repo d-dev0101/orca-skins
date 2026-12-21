@@ -58,10 +58,14 @@
 | 皮肤 | 来源 | 素材在仓库里吗 |
 | --- | --- | --- |
 | 🌊 **开放海 / Open Sea** | open-sea-skin 的 WebGPU 海洋，离线渲染 | ✅ 在（我们自己的，MIT） |
+| 🌌 **极光 / Aurora** | 自己写的 WebGPU 场景（[`scenes/aurora`](scenes/aurora/)），离线渲染 | ✅ 在（我们自己的，MIT） |
 | 🌈 **Sonoma 流光 / Sonoma Graphic** | macOS `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ 不在，装的时候从你本机读 |
 | 🛰️ **航拍地球 / Aerial Earth** | macOS 已下载的 Aerial；没有就退回系统动态 HEIC | ❌ 不在，装的时候从你本机读 |
 
 再加上 **Apple Aerial 在线源里的 127 个**，点一下就能加进来（见下）。
+
+内置的四套里，两套的素材是我们自己的（开放海、极光，合计约 11 MB），
+两套是配方——装的时候从你本机的 macOS 壁纸现场转码，仓库里只有 `skin.json` 和一张自画的占位缩略图。
 
 > **关于版权**：macOS 壁纸和 Apple Aerial 的版权属于 Apple。
 > 这个仓库**一个 Apple 的素材文件都没有**，连缩略图都没有——
@@ -290,6 +294,13 @@ node tools/ocean/render.mjs --from /path/to/open-sea-skin --seconds 36
 ```
 
 它用虚拟时钟驱动原项目的 WebGPU 海洋，逐帧截图，再编码成无缝循环。
+极光用同一条管线，场景在 [`scenes/aurora`](scenes/aurora/)：
+
+```sh
+node tools/scene/shot.mjs   --scene scenes/aurora --at 0,10,20,30   # 看一眼
+node tools/scene/render.mjs --scene scenes/aurora --name aurora     # 烘焙
+```
+
 烘焙时会关掉相机自转（只在临时拷贝里改一行，原项目文件不动），
 因为 30 秒里那圈缓慢的轨道旋转回不到起点，循环必然有切痕；
 面板里的实时预览保留原样的 DRIFT。
