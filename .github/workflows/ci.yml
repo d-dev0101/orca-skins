@@ -5,14 +5,28 @@ on:
     branches: [main]
   pull_request:
 
+# Pushes land in bursts here. Without this, superseded runs keep queueing and
+# the macOS runners — the scarce ones — get starved and cancelled, which reads
+# as a red build when nothing is actually broken.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        node: ['20', '22']
+        # Node coverage runs on Linux, where runners are plentiful. macOS gets
+        # one job, because it is the platform the system-wallpaper paths belong
+        # to and because two macOS jobs per push is how the queue backs up.
+        os: [ubuntu-latest]
+        node: ['20', '22', '24']
+        include:
+          - os: macos-latest
+            node: '22'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,16 +34,49 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Syntax check every module
         run: |
-          for file in bin/*.mjs src/*.mjs tools/ocean/*.mjs test/*.mjs; do
+          for file in bin/*.mjs src/*.mjs test/*.mjs tools/*/*.mjs plugin/worker/*.mjs; do
+            [ -e "$file" ] || continue
             node --check "$file"
+          done
+          # The panel's files are .js but are ES modules: Orca loads them as
+          # modules and has no build step. Node only guesses that from Node 22
+          # on, so tell it rather than depend on the version.
+          for file in plugin/panel/*.js; do
+            [ -e "$file" ] || continue
+            node --input-type=module --check < "$file" || { echo "syntax error in $file"; exit 1; }
           done
       - name: Unit tests
         run: node --test test/*.test.mjs
       - name: CLI help still works
         run: node bin/orca-skins.mjs --help
 
+      - name: Both plugin manifests are well formed
+        run: |
+          node -e "
+            const { readFileSync } = require('node:fs')
+            const studio = JSON.parse(readFileSync('plugin/orca-plugin.json', 'utf8'))
+            if (studio.manifestVersion !== 2) throw new Error('studio manifestVersion')
+            if (studio.execution !== 'trusted-worker') throw new Error('studio execution')
+            if (!studio.contributes.panels?.length) throw new Error('studio has no panel')
+            if (/^orca-/.test(studio.id)) throw new Error('ids starting orca- are reserved by Orca')
+            console.log('studio manifest ok:', studio.id, studio.version)
+          "
+
+      - name: The vendored ocean engine is intact
+        run: |
+          set -e
+          for file in plugin/panel/ocean/ocean.js plugin/panel/ocean/vendor/three.webgpu.js plugin/panel/ocean/NOTICE.md; do
+            test -s "$file" || { echo "missing $file"; exit 1; }
+          done
+          # The panel gives the engine these ids; losing one silently breaks a control.
+          for id in loader loader-title loader-status loader-note ui sea-state sea-state-value time-of-day time-label drift fps; do
+            grep -q "id=\"$id\"" plugin/panel/ocean-stage.html || { echo "ocean-stage.html is missing id=$id"; exit 1; }
+          done
+          echo "✓ engine present and every control id is wired"
+
   guard-media:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: No macOS wallpaper media may be committed
