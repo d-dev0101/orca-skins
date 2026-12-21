@@ -207,7 +207,8 @@ async function cmdSources(flags) {
 }
 
 async function main() {
-  const [command, ...argv] = process.argv.slice(2)
+  const [first, ...argv] = process.argv.slice(2)
+  const command = first === '-h' || first === '--help' ? 'help' : first
   const { flags, rest } = parseArgs(argv)
   if (!command || flags.help || command === 'help') return out(USAGE)
   await mkdir(paths.home, { recursive: true })
