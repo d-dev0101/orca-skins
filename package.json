@@ -1,0 +1,42 @@
+{
+  "name": "orca-skins",
+  "version": "0.1.0",
+  "description": "动态壁纸皮肤 for Orca · Dynamic wallpaper skins for the Orca IDE",
+  "type": "module",
+  "license": "MIT",
+  "author": "d-dev0101",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/d-dev0101/orca-skins.git"
+  },
+  "homepage": "https://github.com/d-dev0101/orca-skins#readme",
+  "bugs": "https://github.com/d-dev0101/orca-skins/issues",
+  "keywords": [
+    "orca",
+    "orca-plugin",
+    "theme",
+    "skin",
+    "wallpaper",
+    "dynamic-wallpaper",
+    "macos"
+  ],
+  "bin": {
+    "orca-skins": "bin/orca-skins.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skins",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint": "node --check bin/orca-skins.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

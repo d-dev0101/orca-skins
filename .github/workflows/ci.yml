@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: ['20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax check every module
+        run: |
+          for file in bin/*.mjs src/*.mjs tools/ocean/*.mjs test/*.mjs; do
+            node --check "$file"
+          done
+      - name: Unit tests
+        run: node --test test/*.test.mjs
+      - name: CLI help still works
+        run: node bin/orca-skins.mjs --help
+
+  guard-media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No macOS wallpaper media may be committed
+        run: |
+          set -e
+          for dir in skins/macos-*; do
+            files=$(ls "$dir")
+            if [ "$files" != "skin.json" ]; then
+              echo "✗ $dir must contain only skin.json, found: $files"
+              exit 1
+            fi
+          done
+          echo "✓ macOS skins ship recipes only"
+      - name: Every bundled clip fits Orca's limits
+        run: |
+          set -e
+          limit=$((8 * 1024 * 1024))
+          found=0
+          for file in $(find skins -name '*.mp4' -o -name '*.webm'); do
+            size=$(stat -c%s "$file")
+            found=1
+            if [ "$size" -gt "$limit" ]; then
+              echo "✗ $file is $size bytes, over Orca's 8 MiB ceiling"
+              exit 1
+            fi
+            echo "✓ $file ($size bytes)"
+          done
+          [ "$found" = 1 ] || echo "no bundled clips"

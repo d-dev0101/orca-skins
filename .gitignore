@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+# Generated plugin folder and imported wallpapers live outside the repo
+# (~/.orca-skins), but keep these ignored in case someone builds in-tree.
+build/
+.orca/
+*.log
+tools/ocean/frames/

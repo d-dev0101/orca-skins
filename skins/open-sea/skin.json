@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "open-sea",
+  "name": { "zh": "开放海", "en": "Open Sea" },
+  "description": {
+    "zh": "从 Open Sea 项目的 WebGPU 实时海洋离线渲染出来的循环海面。素材是本项目自制的，随仓库一起分发。",
+    "en": "A looping sea rendered offline from the Open Sea project's realtime WebGPU ocean. The media is ours and ships with this repository."
+  },
+  "author": "d-dev0101",
+  "license": "MIT",
+  "credit": "Ocean engine from https://github.com/d-dev0101/open-sea-skin (MIT)",
+  "bases": ["dark", "light"],
+  "background": { "opacity": 0.6, "size": "cover", "position": "center" },
+  "tokens": {
+    "dark": {
+      "--background": "#06202c",
+      "--foreground": "#dceff5",
+      "--primary": "#5fd3d6",
+      "--primary-foreground": "#04161f",
+      "--ring": "#7ae0e2",
+      "--text-link": "#8fe6e8"
+    },
+    "light": {
+      "--background": "#eef7fa",
+      "--foreground": "#12303c",
+      "--primary": "#0e7d86",
+      "--primary-foreground": "#f4fbfd",
+      "--ring": "#138b8b",
+      "--text-link": "#0b6d75"
+    }
+  },
+  "source": {
+    "kind": "bundled",
+    "image": "assets/open-sea.webp",
+    "video": "assets/open-sea.mp4"
+  }
+}
