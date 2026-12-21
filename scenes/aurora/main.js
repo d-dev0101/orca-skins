@@ -215,7 +215,7 @@ function curtainMaterial(index) {
     // Both ends fade out: a curtain has no lip, and a hard edge is the one
     // thing that gives the geometry away.
     const ends = smoothstep(0.0, 0.07, h).mul(smoothstep(1.0, 0.86, h))
-    const alpha = rays.mul(uActivity).mul(0.82 + index * 0.22).mul(grazing).mul(ends).mul(arc)
+    const alpha = rays.mul(uActivity).mul(1.25 + index * 0.30).mul(grazing).mul(ends).mul(arc)
     return vec4(emission.mul(alpha), alpha)
   })()
 
@@ -338,7 +338,7 @@ async function init() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
   renderer.setSize(innerWidth, innerHeight)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.15
+  renderer.toneMappingExposure = 1.42
   document.body.appendChild(renderer.domElement)
   await renderer.init()
 
@@ -368,7 +368,7 @@ async function init() {
   postProcessing = new THREE.PostProcessing(renderer)
   const scenePass = pass(scene, camera)
   const sceneColor = scenePass.getTextureNode('output')
-  postProcessing.outputNode = sceneColor.add(bloom(sceneColor, 0.62, 0.42, 0.78))
+  postProcessing.outputNode = sceneColor.add(bloom(sceneColor, 0.78, 0.46, 0.74))
 
   // --- controls ------------------------------------------------------------
   controls = new OrbitControls(camera, renderer.domElement)

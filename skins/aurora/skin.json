@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "aurora",
-  "name": { "zh": "极光", "en": "Aurora" },
+  "name": {
+    "zh": "极光",
+    "en": "Aurora"
+  },
   "description": {
     "zh": "自己渲染的极光：四层磁层帷幕、按发射谱线分段着色（底缘 427.8 nm 紫、主体 557.7 nm 绿、顶冠 630.0 nm 红）、程序化星场与银河带。素材是本项目自制的，随仓库一起分发。",
     "en": "Our own aurora: four magnetospheric curtains coloured by emission line (427.8 nm violet at the base, 557.7 nm green through the body, 630.0 nm red in the crown), over a procedural starfield and Milky Way. The media is ours and ships with this repository."
@@ -9,8 +12,15 @@
   "author": "d-dev0101",
   "license": "MIT",
   "credit": "Rendered from scenes/aurora with the Open Sea engine's noise stack and three.js (MIT). Specification: prompts/aurora.md",
-  "bases": ["dark", "light"],
-  "background": { "opacity": 0.66, "size": "cover", "position": "center" },
+  "bases": [
+    "dark",
+    "light"
+  ],
+  "background": {
+    "opacity": 0.88,
+    "size": "cover",
+    "position": "center"
+  },
   "tokens": {
     "dark": {
       "--background": "#070d1a",
@@ -33,5 +43,6 @@
     "kind": "bundled",
     "image": "assets/aurora.webp",
     "video": "assets/aurora.mp4"
-  }
+  },
+  "pacingNote": "极光本身很暗，所以不透明度给到 0.88：再低就被主题底色盖住了。 / The aurora is a dark subject, so the background opacity is 0.88; below that the theme colour covers it."
 }
