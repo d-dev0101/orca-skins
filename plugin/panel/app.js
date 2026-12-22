@@ -63,8 +63,11 @@ function setProgress(fraction) {
 }
 
 async function ask(name, input) {
-  const answer = await orca.plugin.request({ name, input, timeoutMs: 15 * 60_000 })
-  return answer.output
+  // The frame bridge is positional and resolves with the handler's own return
+  // value: `request(name, input?, options?)`. Passing an options object as the
+  // first argument fails validation on `name`, which is how this was caught —
+  // the panel rendered with "could not read state" and a red validation error.
+  return orca.plugin.request(name, input ?? {}, { timeoutMs: 15 * 60_000 })
 }
 
 /* ---- rendering --------------------------------------------------------- */
@@ -261,6 +264,15 @@ async function load() {
 /* ---- boot -------------------------------------------------------------- */
 
 sheen = createSheen($('sheen'), { plain: window.matchMedia('(prefers-reduced-motion: reduce)').matches })
+
+// Orca's panel frame does not load a nested iframe, so the live ocean is a
+// panel of its own. Nothing here can focus another panel — `commands.run` has
+// no action for it — so this says where it is rather than failing silently.
+$('open-ocean').addEventListener('click', () => {
+  $('note').className = 'note'
+  $('note').textContent = '在右侧栏切到 “Open Sea” 标签 / switch to the "Open Sea" tab in this sidebar'
+})
+
 $('apply').addEventListener('click', apply)
 $('refresh').addEventListener('click', () => { setBusy(true, '刷新中… / refreshing…'); load().finally(() => setBusy(false, '')) })
 

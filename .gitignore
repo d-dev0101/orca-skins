@@ -9,7 +9,9 @@ tools/ocean/frames/
 
 # Previews are generated locally. Only the ones rendered from our own Open Sea
 # media may be committed; anything derived from a macOS wallpaper may not.
+# Real captures from a real Orca window; these are the evidence.
 docs/screenshots/*
+!docs/screenshots/*.png
 !docs/screenshots/README.md
 docs/mockups/*
 !docs/mockups/open-sea-*-mockup.png
