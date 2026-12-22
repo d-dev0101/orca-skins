@@ -413,9 +413,18 @@ node tools/engine/detect.mjs
 
 | # | Engine | Download | One re-bake (864 frames / 1080p / 24fps) |
 | --- | --- | --- | --- |
-| 1 | An already-installed **Chrome / Edge / Brave / Chromium** | 0 | about **4 minutes** (estimated, see below) |
-| 2 | **Orca's own browser** | 0 | measured **12.2 minutes** |
+| 1 | An already-installed **Chrome / Edge / Brave / Chromium** | 0 | measured **4.0 minutes** |
+| 2 | **Orca's own browser** | 0 | measured 12.2 minutes, and cannot bake at all (below) |
 | 3 | Playwright's Chromium | 0 if already cached, else ~400 MB | measured about 4 minutes |
+
+Where Chrome's figure comes from (2026-12-22, the same 18-core Apple Silicon machine):
+of 297.6 seconds end to end, capture took 203 (864 frames, **0.235 s/frame**), encoding
+34, and warmup 1. A further 60 went on detecting engines for the first time, which the
+panel's path does not pay — the worker caches detection — so pressing the button costs
+about **4.0 minutes**, and a first run from the command line 5.0.
+
+Against 0.85 s/frame for Orca's own browser that is 3.6× faster, which matches the
+"about three times" claim above.
 
 **No position in this list ever makes you download 400 MB.** The third only counts when
 that Chromium is already sitting in `~/.cache/ms-playwright`; otherwise it is listed
@@ -427,10 +436,7 @@ trip per frame**, measured at 0.85 s/frame, which is 12.2 minutes for 864 frames
 own browser stays as the floor: if you have Orca you have it, so **there is always a
 usable engine**.
 
-In that timing column, the 12.2 minutes and Playwright's 4 minutes were really run on
-this machine. The 4 minutes for a local Chrome is an **estimate** — it is the same
-Chromium driven the same way, so the same figure is expected, but it was not timed
-separately. Do not quote it as a measurement.
+All three figures in that column were really run on this machine; none is an estimate.
 
 ### Falling back is silent
 

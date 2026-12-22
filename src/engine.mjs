@@ -198,12 +198,12 @@ export const PREFERRED_KIND = 'browser'
  * `measured: true` means that number came off this machine. Orca's own browser
  * was timed at 0.85 s/frame with tools/perf, which is where 12.2 comes from.
  * Playwright's Chromium did a real full render in about 4 minutes during the
- * first round of skin work. A locally installed Chrome or Edge is the same
- * Chromium driven the same way, so it is listed as the same figure but marked
- * unmeasured — do not quote it as a measurement.
+ * first round of skin work. A local Google Chrome was then timed properly:
+ * 297.6 s end to end, of which 60 was a first-time engine detection the panel
+ * does not pay, leaving 4.0 minutes for the bake itself (0.235 s/frame).
  */
 export const ENGINE_BAKE_MINUTES = {
-  browser: { minutes: 4, measured: false },
+  browser: { minutes: 4, measured: true },
   orca: { minutes: 12.2, measured: true },
   playwright: { minutes: 4, measured: true },
 }
