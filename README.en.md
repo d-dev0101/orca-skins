@@ -327,20 +327,145 @@ panel's live preview keeps DRIFT as the original has it.
 
 Frame-by-frame fidelity: [`docs/comparisons`](docs/comparisons/README.md).
 
+## Measured cost
+
+These are **measured on a real machine**, not estimated.
+
+18-core · 64 GB · Apple Silicon (on battery while sampling) · Orca 1.4.317 · 2026-12-22
+
+| Condition | Median CPU (total) | of which gpu-process | Median memory | |
+| --- | --- | --- | --- | --- |
+| No wallpaper (built-in theme) | 40.6% | 31.0% | 2401 MB | baseline |
+| Full profile, wallpaper playing | 46.2% | 35.9% | 2369 MB | **+5.6 points** over baseline |
+| Eco profile, wallpaper playing | 46.3% | 36.0% | 2462 MB | level with full — see below |
+| Still profile (emits no video) | 41.1% | 31.0% | 2538 MB | **identical** to baseline; no decoder ever started |
+| Full profile, window unfocused | 2.7% | 0% | 2647 MB | Orca pauses the video |
+
+**How to read this.** The absolute numbers are high and should not be quoted on their
+own: an agent session was running inside Orca throughout, and its own UI rendering and
+compositing account for most of the baseline. What means something is the **difference
+between rows** — all five were sampled back to back with window state and session
+activity held as steady as possible.
+
+Three conclusions:
+
+- **The wallpaper itself is worth about 5 points of one core** (46.2 − 40.6). That is
+  what a 1080p/24fps loop costs with hardware decoding.
+- **The still profile really is free**: 41.1% against a 40.6% baseline, with gpu-process
+  at 31.0% on both sides. `still` emits no videoPath, so Orca never creates a decoder.
+  That validates the design.
+- **Unfocusing the window drops it to 2.7% with the GPU at zero** — the largest single
+  saving here. That is Orca's own behaviour, not this project's, but it means a
+  wallpaper in a background window is genuinely free.
+
+**Why doesn't eco save anything?** 720p/20fps measured the same as 1080p/24fps (36.0%
+against 35.9%). With hardware decoding on Apple Silicon the decode is not the
+bottleneck — **full-screen compositing** is, and that costs the same regardless of
+source resolution. So on this class of machine `eco` saves encoding time and disk, not
+runtime CPU. On a weaker machine falling back to software decoding the gap should be
+real, but I have no such machine to check on, so that is not written as a conclusion.
+
+**Method.** `tools/perf/orca-cost.mjs` splits Orca's whole process tree by Chromium's
+`--type=` into main / gpu-process / renderer / utility, takes a 10-second window, and
+divides the **difference in cumulative CPU time** by wall clock to get percent-of-one-core.
+It drops the first third of the samples and takes medians, 180 seconds per condition.
+**Do not use `ps -o %cpu`**: on macOS that is an average over the process's whole
+lifetime. The first version of this tool did, and produced self-contradictory results —
+wallpaper playing measured *lower* than not playing, and two profiles came out at 0%.
+
+**Controlled variables.** The `skin-studio` panel was unloaded during all five runs (its
+live WebGPU ocean is itself a GPU load), and all three profiles were pre-encoded into
+the cache, so no ffmpeg ran while sampling — switching profiles was just a file copy.
+Background Opacity was fixed at 0.6.
+
+## Render engine: no 400 MB download
+
+Baking the panel's current settings into a wallpaper needs a browser with WebGPU.
+Playwright's Chromium is the ready-made answer, and the worst one — a ~400 MB download
+for a button most people press once.
+
+So the engines are probed in the order below, and each one is **actually asked for a
+WebGPU adapter** rather than having its version number read:
+
+```sh
+node tools/engine/detect.mjs
+```
+
+### Priority
+
+| # | Engine | Download | One re-bake (864 frames / 1080p / 24fps) |
+| --- | --- | --- | --- |
+| 1 | An already-installed **Chrome / Edge / Brave / Chromium** | 0 | about **4 minutes** (estimated, see below) |
+| 2 | **Orca's own browser** | 0 | measured **12.2 minutes** |
+| 3 | Playwright's Chromium | 0 if already cached, else ~400 MB | measured about 4 minutes |
+
+**No position in this list ever makes you download 400 MB.** The third only counts when
+that Chromium is already sitting in `~/.cache/ms-playwright`; otherwise it is listed
+purely to tell you the option exists and what it would cost, and is never auto-selected.
+
+Why a local browser outranks Orca: both are zero-download, but the local browser is
+about three times faster. The slowness is not rendering — it is **one Orca CLI round
+trip per frame**, measured at 0.85 s/frame, which is 12.2 minutes for 864 frames. Orca's
+own browser stays as the floor: if you have Orca you have it, so **there is always a
+usable engine**.
+
+In that timing column, the 12.2 minutes and Playwright's 4 minutes were really run on
+this machine. The 4 minutes for a local Chrome is an **estimate** — it is the same
+Chromium driven the same way, so the same figure is expected, but it was not timed
+separately. Do not quote it as a measurement.
+
+### Falling back is silent
+
+Not finding Chrome is not an error, it just moves to the next one. The button is only
+greyed out, with a reason, when **every** position fails to answer. Note also that
+answering "no" and *not answering* are different: a probe that times out or fails to
+start is **retried once**, because the fallback is silent and one unlucky timeout would
+quietly drop the machine from Chrome to the three-times-slower Orca browser with nothing
+said. A probe that genuinely answered "no WebGPU" is not retried — that is a real answer.
+
+### Measured here (2026-12-22)
+
+| Engine | WebGPU | Download |
+| --- | --- | --- |
+| **Google Chrome 159.0.8154.113** ← chosen | ✓ `adapter=apple/metal-3 device=ok` | 0 |
+| Microsoft Edge 152.0.4191.53 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
+| Orca's own browser | ✓ `adapter=apple/metal-3 device=ok` | 0 |
+| Playwright Chromium (chromium-1248) | ✓ `adapter=apple/metal-3 device=ok` | 0 (already cached) |
+
+### Pinning one
+
+Set an environment variable to an id from the table above, or to a kind
+(`browser` / `orca` / `playwright`):
+
+```sh
+ORCA_SKINS_ENGINE=orca   node tools/engine/detect.mjs   # always Orca's own
+ORCA_SKINS_ENGINE=chrome node tools/engine/detect.mjs   # always Chrome
+```
+
+If the one you pinned is not usable this **does not fail** — it still falls back in the
+order above, and the panel says "X is not usable here, fell back to Y".
+
+The panel names which engine it will use, and the expected time, above the button — the
+one detection actually chose, never a hard-coded name. When nothing is detected the
+button is greyed out with the reason, rather than doing nothing when clicked.
+
 ## Known limits
 
 - **The plugin cannot switch themes for you.** Orca's `appearance.apply` publishes
   colours and explicitly refuses backgrounds, so switching goes through Settings.
 - **You set Background Opacity yourself**, for the same reason.
-- **"Re-bake the wallpaper from the current sliders" is not built.** Adjusting in the
-  panel is live, but turning that into a wallpaper means re-rendering locally, which
-  needs Playwright's Chromium (~400 MB). The button's place is held; the decision is open.
+- **"Re-bake the wallpaper from the current sliders" is not built yet.** Adjusting in
+  the panel is live, and the engine question behind it is settled — see
+  [Render engine](#render-engine-no-400-mb-download): a local Chrome or Orca's own
+  browser does it with no download. What is still missing is the bake itself; the button
+  currently reports which engine it would use.
 - **ffmpeg is required.** macOS's own `avconvert` cannot crop, cap the bitrate and drop
   the audio track in one pass.
 - **Multi-frame HEIC resolution is capped by ffmpeg** (tile grids often decode at
   1024 px); the still falls back to `sips` for full resolution.
-- **No real screenshots yet.** Every image here is either a real render or a clearly
-  labelled mockup.
+- **Simulated UI is always labelled.** Real captures live in
+  [`docs/screenshots`](docs/screenshots/); anything with drawn Orca chrome around it is
+  in `docs/mockups/`, suffixed `-mockup`, with a badge rendered into the image.
 - **Orca may change its limits.** They are written down in
   [`docs/orca-notes.md`](docs/orca-notes.md).
 - **There is no CI coverage on macOS.** The Linux jobs (Node 20/22/24) and

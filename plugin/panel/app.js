@@ -319,7 +319,18 @@ async function loadEngine() {
     if (answer.chosen) {
       button.disabled = false
       note.className = 'note'
-      note.textContent = `将使用：${answer.chosen.name}（已在本机，无需下载）/ will use ${answer.chosen.name}, already here`
+      // The name here is whatever detection actually picked, never a fixed
+      // string: on a machine with Chrome this says Chrome, on one without it
+      // says Orca's own browser, and the user sees which before they commit.
+      const bake = answer.chosen.bake
+      const cost = bake ? `，一次重渲约 ${bake.minutes} 分钟${bake.measured ? '' : '（估计）'}` : ''
+      note.textContent = `将使用：${answer.chosen.name}（已在本机，无需下载）${cost}`
+        + ` / will use ${answer.chosen.name}, already here`
+      if (answer.overrideIgnored) {
+        note.className = 'note warn'
+        note.textContent = `指定的 ${answer.overrideIgnored} 不可用，已回落到 ${answer.chosen.name}${cost}`
+          + ` / ${answer.overrideIgnored} is not usable here, fell back to ${answer.chosen.name}`
+      }
     } else {
       button.disabled = true
       note.className = 'note warn'

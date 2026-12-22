@@ -206,11 +206,19 @@ export default function activate(orca) {
   let engineCache = null
   orca.panels.handle('engine.detect', async ({ refresh } = {}) => {
     if (engineCache && !refresh) return engineCache
-    const { detectEngines, chooseEngine } = await lib('engine')
+    const { detectEngines, chooseEngine, ENGINE_BAKE_MINUTES } = await lib('engine')
     const engines = await detectEngines({ probe: true })
-    const { chosen } = await chooseEngine({ engines })
+    const { chosen, prefer, overrideIgnored } = await chooseEngine({ engines })
     engineCache = {
-      chosen: chosen ? { id: chosen.id, name: chosen.name, kind: chosen.kind, detail: chosen.detail ?? null } : null,
+      prefer: prefer ?? null,
+      overrideIgnored: overrideIgnored ?? null,
+      chosen: chosen ? {
+        id: chosen.id,
+        name: chosen.name,
+        kind: chosen.kind,
+        detail: chosen.detail ?? null,
+        bake: ENGINE_BAKE_MINUTES[chosen.kind] ?? null,
+      } : null,
       engines: engines.map(engine => ({
         id: engine.id,
         name: engine.name,

@@ -121,7 +121,10 @@ export async function probeOrcaBrowser({ orcaBin, timeoutMs = 60_000 } = {}) {
   const bin = orcaBin ?? 'orca'
   try {
     const created = await run(bin, ['tab', 'create', '--url', `file://${page}`, '--json'], { timeout: timeoutMs })
-    if (created.code !== 0) return { webgpu: false, reason: `orca tab create failed: ${(created.stderr || created.stdout).trim().slice(0, 200)}` }
+    if (created.code !== 0) {
+      const detail = (created.stderr || created.stdout).trim().slice(0, 200)
+      return { webgpu: false, reason: `orca tab create failed: ${detail}`, raw: detail || `exited ${created.code}` }
+    }
     let pageId = null
     try { pageId = JSON.parse(created.stdout)?.result?.browserPageId ?? null } catch { /* text output */ }
 
@@ -176,7 +179,57 @@ export async function findPlaywrightChromium() {
 }
 
 /**
- * Everything on this machine that could render, cheapest first, each one
+ * Preference order, lowest first. An already-installed Chrome/Edge/Brave wins
+ * because it drives about three times faster than Orca's own browser (see the
+ * README: ~4 minutes versus ~12.2 minutes for the same 864 frames, and the
+ * difference is the per-frame CLI round trip, not the rendering). Orca's own
+ * browser is the floor: it is always present, so there is always something.
+ * Playwright is last because it is the only one that can cost a download.
+ */
+export const ENGINE_RANK = { browser: 0, orca: 1, playwright: 2 }
+
+/**
+ * How long one full bake takes per engine kind: 864 frames, 1920x1080, 24 fps,
+ * on an 18-core Apple Silicon Mac.
+ *
+ * `measured: true` means that number came off this machine. Orca's own browser
+ * was timed at 0.85 s/frame with tools/perf, which is where 12.2 comes from.
+ * Playwright's Chromium did a real full render in about 4 minutes during the
+ * first round of skin work. A locally installed Chrome or Edge is the same
+ * Chromium driven the same way, so it is listed as the same figure but marked
+ * unmeasured — do not quote it as a measurement.
+ */
+export const ENGINE_BAKE_MINUTES = {
+  browser: { minutes: 4, measured: false },
+  orca: { minutes: 12.2, measured: true },
+  playwright: { minutes: 4, measured: true },
+}
+
+/**
+ * Run a probe, and retry it once if it came back inconclusive.
+ *
+ * This matters because the fallback is silent: a probe that times out under
+ * load looks exactly like an engine that cannot render, and the machine would
+ * quietly drop from Chrome to Orca's own browser — three times slower, for no
+ * stated reason. Observed in practice: Playwright's Chromium probed false once
+ * under load and true on both retries moments later.
+ *
+ * A probe that *answered* WEBGPU:NO is not retried; that is a real answer. Only
+ * a probe that produced no answer at all (`raw` set, or it threw) gets a second
+ * go, so a genuinely GPU-less machine still costs one probe, not two.
+ */
+export async function probeReliably(probe) {
+  const once = async () => {
+    try { return await probe() } catch (error) { return { webgpu: false, reason: error.message, raw: String(error.message) } }
+  }
+  const first = await once()
+  if (first.webgpu === true || !first.raw) return first
+  const second = await once()
+  return second.webgpu === true ? { ...second, retried: true } : { ...first, retried: true }
+}
+
+/**
+ * Everything on this machine that could render, in preference order, each one
  * actually asked whether it has WebGPU.
  */
 export async function detectEngines(options = {}) {
@@ -188,7 +241,7 @@ export async function detectEngines(options = {}) {
   const orcaBin = await findOrca()
   if (orcaBin) {
     const entry = { id: 'orca', kind: 'orca', name: 'Orca 自己的浏览器 / Orca\'s own browser', path: orcaBin, installSizeMb: 0 }
-    if (probe) Object.assign(entry, await probeOrcaBrowser({ orcaBin }).catch(error => ({ webgpu: false, reason: error.message })))
+    if (probe) Object.assign(entry, await probeReliably(() => probeOrcaBrowser({ orcaBin })))
     results.push(entry)
   }
 
@@ -198,7 +251,7 @@ export async function detectEngines(options = {}) {
     const entry = { ...candidate, kind: 'browser', installSizeMb: 0 }
     const version = await run(candidate.path, ['--version'], { timeout: 15_000 })
     entry.version = version.stdout.trim() || null
-    if (probe) Object.assign(entry, await probeChromium(candidate.path).catch(error => ({ webgpu: false, reason: error.message })))
+    if (probe) Object.assign(entry, await probeReliably(() => probeChromium(candidate.path)))
     results.push(entry)
   }
 
@@ -206,7 +259,7 @@ export async function detectEngines(options = {}) {
   const playwright = await findPlaywrightChromium()
   if (playwright) {
     const entry = { id: 'playwright', kind: 'playwright', name: `Playwright Chromium (${playwright.build})`, path: playwright.path, installSizeMb: 0 }
-    if (probe) Object.assign(entry, await probeChromium(playwright.path).catch(error => ({ webgpu: false, reason: error.message })))
+    if (probe) Object.assign(entry, await probeReliably(() => probeChromium(playwright.path)))
     results.push(entry)
   } else {
     results.push({
@@ -220,12 +273,35 @@ export async function detectEngines(options = {}) {
     })
   }
 
-  return results
+  // Discovery order above is "cheapest to ask"; what callers and the panel show
+  // should be the order we would actually pick in, so sort before returning.
+  return results.sort((a, b) => (ENGINE_RANK[a.kind] ?? 9) - (ENGINE_RANK[b.kind] ?? 9))
 }
 
-/** The first engine that can actually render, or null with the reasons why not. */
+/**
+ * The engine that will actually be used, or null with the reasons why not.
+ *
+ * Falling back is silent and total: anything that is missing, or that answered
+ * the WebGPU probe with anything other than yes, is simply not a candidate. A
+ * machine with no Chrome is not an error, it just lands on Orca's own browser.
+ *
+ * `prefer` (or ORCA_SKINS_ENGINE) pins one by id or kind. If that one is not
+ * usable we still fall back rather than fail, and say so in `overrideIgnored`
+ * so the caller can show it instead of silently doing something else.
+ */
 export async function chooseEngine(options = {}) {
   const engines = options.engines ?? await detectEngines(options)
-  const usable = engines.find(engine => engine.webgpu === true)
-  return { chosen: usable ?? null, engines }
+  const usable = engines
+    .filter(engine => engine.webgpu === true)
+    .sort((a, b) => (ENGINE_RANK[a.kind] ?? 9) - (ENGINE_RANK[b.kind] ?? 9))
+
+  const prefer = options.prefer ?? process.env.ORCA_SKINS_ENGINE ?? null
+  let chosen = usable[0] ?? null
+  let overrideIgnored = null
+  if (prefer) {
+    const wanted = usable.find(engine => engine.id === prefer || engine.kind === prefer)
+    if (wanted) chosen = wanted
+    else overrideIgnored = prefer
+  }
+  return { chosen, engines, prefer: prefer ?? null, overrideIgnored }
 }

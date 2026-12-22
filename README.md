@@ -222,30 +222,61 @@ main / gpu-process / renderer / utility，每 10 秒一个窗口，用**累计 C
 把面板里调好的参数烘焙成壁纸需要一个有 WebGPU 的浏览器。Playwright 的 Chromium 是现成答案，
 也是最差的答案——为了一个多数人只按一次的按钮下载约 400 MB。
 
-所以按代价从低到高依次探测，每一个都**真的去要一次 WebGPU adapter**，而不是看版本号：
+所以按下面这个顺序依次探测，每一个都**真的去要一次 WebGPU adapter**，而不是看版本号：
 
 ```sh
 node tools/engine/detect.mjs
 ```
 
-本机实测（2026-12-22）：
+### 优先级
+
+| 顺位 | 引擎 | 需要下载 | 一次重渲（864 帧 / 1080p / 24fps） |
+| --- | --- | --- | --- |
+| 1 | 本机已装的 **Chrome / Edge / Brave / Chromium** | 0 | 约 **4 分钟**（估计，见下） |
+| 2 | **Orca 自己的浏览器** | 0 | 实测 **12.2 分钟** |
+| 3 | Playwright 的 Chromium | 已在缓存里则 0，否则约 400 MB | 实测约 4 分钟 |
+
+**任何一个顺位都不会让你下 400 MB。** 第 3 顺位只在那份 Chromium 已经躺在
+`~/.cache/ms-playwright` 里时才算数；没有的话它只是列出来告诉你存在这个选项和它的体积，
+永远不会被自动选中。
+
+为什么本机浏览器排在 Orca 前面：两者都是零下载，但本机浏览器快大约三倍。
+慢的原因不是渲染，是**每帧要走一次 Orca CLI 往返**——实测 0.85 秒一帧，864 帧就是 12.2 分钟。
+Orca 自带的那个仍然是兜底的地板：装了 Orca 就一定有它，所以**永远有一个能用的引擎**。
+
+耗时那一列里，12.2 分钟和 Playwright 的 4 分钟是这台机器上真跑出来的；
+本机 Chrome 的 4 分钟是**估计值**——它和 Playwright 的 Chromium 是同一个 Chromium、
+同样的驱动方式，所以预期相同，但没有单独计时，不要当实测数引用。
+
+### 回落是静默的
+
+探不到 Chrome 不是错误，只是换下一个。只有**所有**顺位都答不出 WebGPU 时按钮才置灰，
+并写明原因。另外，答不出来和**没答**是两回事：探测超时或进程起不来会**重试一次**，
+因为回落是静默的，一次偶然的超时会让机器悄悄从 Chrome 掉到慢三倍的 Orca 自带而不给任何提示。
+真的回答了「没有 WebGPU」则不重试，那是个确定的答案。
+
+### 本机实测（2026-12-22）
 
 | 引擎 | WebGPU | 需要下载 |
 | --- | --- | --- |
-| **Orca 自己的浏览器** | ✓ `adapter=apple/metal-3 device=ok` | **0** |
-| Google Chrome 159.0.8154.113 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
+| **Google Chrome 159.0.8154.113** ← 选中 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
 | Microsoft Edge 152.0.4191.53 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
+| Orca 自己的浏览器 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
 | Playwright Chromium (chromium-1248) | ✓ `adapter=apple/metal-3 device=ok` | 0（已在缓存里） |
 
-**选中的是 Orca 自己的浏览器。** Orca 本身就是 Electron，自带 Chromium，它的 CLI 能驱动一个页面，
-所以装了 Orca 就等于已经有了渲染器——**一个字节都不用下**。
+### 想固定用某一个
 
-代价是慢：每帧要走一次 CLI 往返，实测 0.85 秒一帧，一条 36 秒 24fps 的循环（864 帧）约 **12 分钟**。
-直接用 CDP 驱动本机的 Chrome 会快得多（`tools/scene/render.mjs` 走 Playwright 时约 4 分钟），
-但那需要再写一个 CDP 客户端。目前的取舍是：**零依赖优先，慢一点可以接受**，
-反正这是个后台任务。
+设环境变量，值是上表的 id 或者类别（`browser` / `orca` / `playwright`）：
 
-面板会在按钮上方写明将要使用哪一个；一个都探测不到时按钮置灰并说明原因，不会点了没反应。
+```sh
+ORCA_SKINS_ENGINE=orca   node tools/engine/detect.mjs   # 固定用 Orca 自带
+ORCA_SKINS_ENGINE=chrome node tools/engine/detect.mjs   # 固定用 Chrome
+```
+
+指定的那个用不了时**不会报错**，仍然按上面的顺序回落，并在面板里写明「指定的 X 不可用，已回落到 Y」。
+
+面板会在按钮上方写明将要使用哪一个和预计耗时——写的是探测真正选中的那个，不是写死的名字；
+一个都探测不到时按钮置灰并说明原因，不会点了没反应。
 
 ## 面板
 
@@ -394,21 +425,26 @@ node tools/scene/render.mjs --scene scenes/aurora --name aurora     # 烘焙
   所以切换必须走 设置 → 外观。
 - **Background Opacity 要自己调**，同样的原因。
 - **「按当前滑块参数重新烘焙壁纸」还没做。** 面板里调参数是实时的，
-  但把调出来的样子固化成壁纸需要在本机重渲，那要求装 Playwright 的 Chromium
-  （约 400 MB）。按钮位置留着，功能待定。
+  它背后的引擎问题已经解决——见[渲染引擎](#渲染引擎不用下-400-mb)，本机 Chrome 或
+  Orca 自带的浏览器都能渲，一个字节都不用下。缺的是烘焙本身；
+  按钮目前只报告将要使用哪个引擎。
 - **需要 ffmpeg。** macOS 自带的 `avconvert` 没法一次做到裁剪、限码率和去音轨。
 - **多帧 HEIC 的分辨率受 ffmpeg 限制**（tile grid 常常只解到 1024 px），
   静态图会优先用 `sips` 取全分辨率。
-- **真机截图还没有。** 目前所有图要么是真实渲染产物，要么是标注清楚的模拟图。
+- **模拟界面一律标注。** 真机截图在 [`docs/screenshots`](docs/screenshots/)；
+  凡是 Orca 外壳由我们画出来的都放在 `docs/mockups/`，文件名带 `-mockup` 后缀，
+  图里还渲了一条标识条。
 - **Orca 升级可能改限制。** 都记在 [`docs/orca-notes.md`](docs/orca-notes.md)。
 - **macOS 上没有 CI 保障。** CI 的 Linux 任务（Node 20/22/24）和 guard-media 是阻塞的、
   每次都跑；**macOS 任务是不阻塞的**（`continue-on-error`），因为这个仓库的 macOS runner
   一直排队到被取消，一个步骤都没跑起来过。也就是说 macOS 专有的那些代码路径
   （系统壁纸发现、跳系统设置、`sips` 取帧）**只靠本机手测，没有自动化覆盖**。
   改这些路径时请在真机上验。
-- **远端缩略图在面板里不会显示。** Orca 的面板没有网络，`<img src="https://…">` 也一样，
-  所以 Apple Aerial 列表里每一行显示的都是本地占位，不是 Apple 的快照图。
-  命令行 `orca-skins aerial` 不受影响。
+- **面板里不能直接引用远端图片**（已绕开，不影响使用）。面板的 CSP 是
+  `img-src data: blob:`，session 又挂了一道回环代理，所以 `<img src="https://…">` 一定是空的。
+  Apple Aerial 的缩略图因此改走 worker：worker 取回 Apple 的快照图、用 ffmpeg 缩到 248 px、
+  以 data URI 发给面板。Apple 没有快照的那些资产（确实有一批 404），
+  则从本机已下载的视频里抽一帧顶上。**列表里每一行现在都是真实画面。**
 
 ## 致谢
 
