@@ -7,20 +7,39 @@
 `orca computer get-app-state` and `orca plugin shot`. Nothing here is composed
 or simulated.
 
+## 这个仓库是公开的：只收裁过的图
+
+规矩，和 guard-media 那条「先打开看一眼再登记」是同一个道理：
+
+- **不收整窗图。** 只收壁纸本身、或者插件界面的局部。一个 Orca 窗口里会有聊天内容、
+  左侧的 bot 名字、项目名、底部状态栏的用量数字——这些都是机器主人的东西，不该随仓库发出去。
+- **加图之前先打开看一眼**，确认里面没有上面这些。看不出来就裁掉，裁完说明不了原本要说明的事
+  就重拍。
+- 确认完再把文件名写进 `ALLOWED.txt`，CI 只放行登记过的。
+
+这一节里的图都按这条重裁过一遍：01/04 只留编辑器背景那一条（白底对海面），
+06 只留壁纸和 Open Sea 面板，02/03/05/07/09/10/11 切掉了底部带用量数字的状态栏。
+
+This repository is public, so it takes **cropped captures only** — the wallpaper itself or
+part of the plugin's UI, never a whole window. A whole Orca window carries chat content,
+the owner's bot and project names, and usage figures in the status bar. Open an image and
+look before adding it, crop what should not ship, and if the crop no longer shows what the
+image was for, take it again. Then list it in `ALLOWED.txt`; CI only passes listed files.
+
 | 文件 | 是什么 |
 | --- | --- |
-| `01-before-no-wallpaper.png` | 切换前：主题还是「内置」，编辑器背后没有壁纸 |
+| `01-before-no-wallpaper.png` | 切换前，编辑器背景那一条：主题还是「内置」，背后是白的 |
 | `02-settings-appearance.png` | 设置 → 外观，主题、浅色主题、深色主题那几个入口 |
 | `03-theme-list.png` | 主题下拉打开：Orca 把我们的皮肤归在「Orca Skins · 动态壁纸」一组，六套各带色卡 |
-| `04-after-open-sea-wallpaper.png` | 切换后：浅色主题设为「开放海 · Open Sea（浅色）」，背景不透明度 0.6，海透过半透明界面出现在编辑器背后 |
+| `04-after-open-sea-wallpaper.png` | 切换后，同一条位置：浅色主题设为「开放海 · Open Sea（浅色）」，海透过半透明界面出现。和 01 并排看就是这个插件做的全部事情 |
 | `05-panel-open-sea-live.png` | skin-studio 的 Open Sea 面板：原引擎在 WebGPU 上实时跑，SEA STATE 45、TIME OF DAY AFTERNOON、DRIFT、实时 FPS 都是它自己的控件 |
 
 | File | What it is |
 | --- | --- |
-| `01-before-no-wallpaper.png` | Before: the theme is still "built-in" and there is no wallpaper behind the editor |
+| `01-before-no-wallpaper.png` | Before, a strip of the editor background: the theme is still "built-in", so it is plain |
 | `02-settings-appearance.png` | Settings → Appearance, with the theme pickers |
 | `03-theme-list.png` | The theme dropdown open: Orca groups the skins under "Orca Skins · 动态壁纸", six of them, each with a swatch |
-| `04-after-open-sea-wallpaper.png` | After: light theme set to Open Sea, Background Opacity 0.6, and the sea shows through the translucent UI behind the editor |
+| `04-after-open-sea-wallpaper.png` | After, the same strip: light theme set to Open Sea and the sea shows through. Side by side with 01 that is the whole of what this plugin does |
 | `05-panel-open-sea-live.png` | skin-studio's Open Sea panel: the original engine running live on WebGPU, with its own SEA STATE, TIME OF DAY, DRIFT and FPS |
 
 模拟图在 [`../mockups/`](../mockups/)，文件名带 `-mockup`，图里有角标。两者不混放。
