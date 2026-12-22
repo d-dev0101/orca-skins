@@ -368,6 +368,17 @@ async function load() {
   render()
   loadEngine().catch(() => {})
   loadOpacity().catch(() => {})
+  // A bake outlives this panel: it is the worker's job, not the page's. If one
+  // is running when the panel opens, adopt it rather than showing an Apply
+  // button that would refuse with "a bake is already running".
+  ask('bake.status', {}).then((status) => {
+    if (!status.running) return
+    bakeJobId = status.jobId
+    setBaking(true)
+    watchBake(true)
+    $('note').className = 'note'
+    $('note').textContent = status.message ?? '正在烘焙… / baking…'
+  }).catch(() => {})
   try {
     const catalogue = await ask('aerial.list', {})
     state.aerials = catalogue.assets
@@ -430,6 +441,7 @@ let bakeJobId = null
 
 function setBaking(on) {
   bakeJobId = on ? bakeJobId : null
+  if (!on) watchBake(false)
   const button = $('rebake')
   button.disabled = false
   button.textContent = on
@@ -440,6 +452,33 @@ function setBaking(on) {
   if (!on) setProgress(0)
 }
 
+// The panel's idea of "a bake is running" is driven by events, and an event
+// can be missed: the worker is reaped when idle, a second click can start a
+// second job, and a completion then arrives for a job id this panel never
+// stored. Without reconciling, the button sits on "Cancel" forever and the
+// only way out is reloading the panel. So the worker's own bake.status is the
+// source of truth, and it is checked whenever the panel thinks it is baking.
+let bakeWatch = null
+
+function watchBake(on) {
+  clearInterval(bakeWatch)
+  bakeWatch = null
+  if (!on) return
+  bakeWatch = setInterval(async () => {
+    try {
+      const status = await ask('bake.status', {})
+      if (!status.running) {
+        // It finished while we were not listening; stop pretending otherwise.
+        setBaking(false)
+        if ($('note').textContent.indexOf('烘焙') === -1) {
+          $('note').className = 'note'
+          $('note').textContent = '烘焙结束 / the bake finished'
+        }
+      }
+    } catch { /* the next tick tries again */ }
+  }, 8000)
+}
+
 async function startBake() {
   $('note').className = 'note'
   $('note').textContent = '准备中… / preparing…'
@@ -447,6 +486,7 @@ async function startBake() {
     const answer = await ask('bake.start', {})
     bakeJobId = answer.jobId
     setBaking(true)
+    watchBake(true)
     $('note').textContent = `用 ${answer.engine} 渲染 SEA ${answer.settings.sea} · TIME ${answer.settings.time}`
       + ` / rendering with ${answer.engine}`
   } catch (error) {
