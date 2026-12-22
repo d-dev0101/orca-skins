@@ -1,0 +1,30 @@
+# Screenshots that have been looked at, one filename per line.
+#
+# Why a list and not a filename pattern: the rule that matters is "no Apple or
+# macOS wallpaper imagery may be committed", and no pattern can see that. A
+# capture of the Aerial list is fine when the rows show our grey category
+# placeholders and a copyright problem when they show Apple's own snapshots —
+# same panel, same filename, different pixels.
+#
+# So adding a screenshot means opening it, checking what is actually in it, and
+# writing the name here. guard-media fails on any PNG that is not listed, which
+# makes the check a deliberate step rather than something a name slips past.
+#
+# One was removed under this rule: 13-aerial-thumbnails.png showed real Apple
+# Aerial stills (San Francisco, Hawaii, Iceland, Yosemite, Grand Canyon,
+# Patagonia) once worker-side thumbnails started working. The feature is fine —
+# those images are fetched to the user's own machine — but a screenshot of them
+# redistributes them with this repository, which is exactly what is forbidden.
+
+01-before-no-wallpaper.png
+02-settings-appearance.png
+03-theme-list.png
+04-after-open-sea-wallpaper.png
+05-panel-open-sea-live.png
+06-panel-and-wallpaper-live.png
+07-panel-sea-93-dusk.png
+08-panel-drift-off.png
+09-skins-panel-live.png
+10-aerial-not-downloaded.png
+11-aerial-ready-and-get.png
+12-theme-list-dark.png

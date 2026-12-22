@@ -13,6 +13,9 @@ tools/ocean/frames/
 docs/screenshots/*
 !docs/screenshots/*.png
 !docs/screenshots/README.md
+# The list of screenshots somebody has opened and checked. guard-media reads
+# it, so if it is not committed the check sees no list and fails every file.
+!docs/screenshots/ALLOWED.txt
 docs/mockups/*
 !docs/mockups/open-sea-*-mockup.png
 !docs/mockups/aurora-*-mockup.png
