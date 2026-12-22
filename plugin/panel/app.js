@@ -88,14 +88,66 @@ function skinRow(skin) {
   return row
 }
 
+// A panel may only show `data:` images, so a thumbnail is asked for lazily and
+// swapped in when the worker has it. Until then the row shows its placeholder,
+// which is also what it keeps if the fetch fails.
+const thumbCache = new Map()
+const thumbQueue = []
+let thumbRunning = 0
+const thumbWatcher = typeof IntersectionObserver === 'function'
+  ? new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      observer.unobserve(entry.target)
+      const asset = pendingThumbs.get(entry.target)
+      if (asset) { pendingThumbs.delete(entry.target); thumbQueue.push([asset, entry.target]); pumpThumbs() }
+    }
+  }, { rootMargin: '200px' })
+  : null
+const pendingThumbs = new WeakMap()
+
+function requestThumb(asset, node) {
+  if (!asset.thumbnail) return
+  const cached = thumbCache.get(asset.id)
+  if (cached) { node.replaceWith(makeThumb(cached, asset)); return }
+  if (thumbWatcher) {
+    // Fetched when it scrolls into view, not when the list is built.
+    pendingThumbs.set(node, asset)
+    thumbWatcher.observe(node)
+    return
+  }
+  thumbQueue.push([asset, node])
+  pumpThumbs()
+}
+function makeThumb(dataUri, asset) {
+  const image = Object.assign(el('img', 'thumb'), { src: dataUri, alt: '', decoding: 'async' })
+  image.addEventListener('error', () => image.replaceWith(el('div', 'thumb placeholder', asset.category.en)), { once: true })
+  return image
+}
+function pumpThumbs() {
+  // Two at a time: the worker is fetching over the network and the list can be
+  // a hundred rows long.
+  while (thumbRunning < 2 && thumbQueue.length) {
+    const [asset, node] = thumbQueue.shift()
+    thumbRunning += 1
+    ask('aerial.thumbnail', { id: asset.id, url: asset.thumbnail })
+      .then(answer => {
+        if (!answer?.dataUri) return
+        thumbCache.set(asset.id, answer.dataUri)
+        if (node.isConnected) node.replaceWith(makeThumb(answer.dataUri, asset))
+      })
+      .catch(() => {})
+      .finally(() => { thumbRunning -= 1; pumpThumbs() })
+  }
+}
+
 function aerialRow(asset) {
   const row = el('div', 'row')
-  const thumb = asset.thumbnail
-    ? Object.assign(el('img', 'thumb'), { src: asset.thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })
+  const cached = thumbCache.get(asset.id)
+  const thumb = cached
+    ? makeThumb(cached, asset)
     : el('div', 'thumb placeholder', asset.category.en)
-  if (thumb.tagName === 'IMG') {
-    thumb.addEventListener('error', () => thumb.replaceWith(el('div', 'thumb placeholder', asset.category.en)), { once: true })
-  }
+  if (!cached) requestThumb(asset, thumb)
 
   const name = el('div', 'name')
   name.append(el('b', null, asset.name.en), el('span', null, `${asset.category.zh} / ${asset.category.en}`))

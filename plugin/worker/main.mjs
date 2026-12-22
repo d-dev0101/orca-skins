@@ -116,6 +116,54 @@ export default function activate(orca) {
     }
   })
 
+  /**
+   * Thumbnails, as data: URIs.
+   *
+   * A panel cannot load `https://…` in an `<img>`: Orca serves panels from an
+   * `orca-plugin-frame://` scheme whose session proxies every non-loopback
+   * request to a local port, and the frame's CSP allows `img-src data: blob:`.
+   * Two independent layers, both deliberate.
+   *
+   * The worker has no such restriction, so it fetches Apple's own snapshot and
+   * passes the bytes inline. Nothing is written to the repository and nothing
+   * is redistributed: the image is pulled from Apple's server, on the user's
+   * machine, when the user looks at the list — exactly what a browser would do
+   * if a browser were allowed to.
+   */
+  const thumbnails = new Map()
+  orca.panels.handle('aerial.thumbnail', async ({ id, url }) => {
+    if (!url || !/^https:\/\/sylvan\.apple\.com\//.test(url)) return { dataUri: null, reason: 'not an Apple snapshot URL' }
+    if (thumbnails.has(id)) return { dataUri: thumbnails.get(id) }
+    try {
+      const { httpGet } = await lib('net')
+      const bytes = await httpGet(url, { timeoutMs: 20_000 })
+      // These are ~400 KB JPEGs; shrink before they cross the bridge and sit
+      // in a panel's memory, and cap how many are kept.
+      const { requireFfmpeg, run } = await lib('media')
+      const { join } = await import('node:path')
+      const { tmpdir } = await import('node:os')
+      const { writeFile, readFile, rm } = await import('node:fs/promises')
+      const work = join(tmpdir(), `orca-skins-thumb-${id}`)
+      const source = `${work}.jpg`
+      const small = `${work}.small.jpg`
+      await writeFile(source, bytes)
+      let out = bytes
+      try {
+        const ffmpeg = await requireFfmpeg()
+        const { code } = await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', source, '-vf', 'scale=248:-2', '-q:v', '6', small])
+        if (code === 0) out = await readFile(small)
+      } catch { /* ffmpeg missing: send the original */ }
+      await rm(source, { force: true })
+      await rm(small, { force: true })
+      const dataUri = `data:image/jpeg;base64,${out.toString('base64')}`
+      if (thumbnails.size > 160) thumbnails.clear()
+      thumbnails.set(id, dataUri)
+      return { dataUri }
+    } catch (error) {
+      return { dataUri: null, reason: String(error?.message ?? error) }
+    }
+  })
+
   orca.panels.handle('aerial.add', async ({ id }) => {
     const { catalogWithLocal, findAsset } = await lib('aerial')
     const catalogue = await catalogWithLocal()
