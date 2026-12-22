@@ -217,11 +217,24 @@ Orca paints a veil of the theme's background colour over the wallpaper at `1 −
 value`, so higher shows more of the picture and 1 paints no veil at all. **0.85–0.95
 works well**; the built-in skins now default to 0.9, up from 0.6.
 
-The measured gain is **modest**: in the light theme, going from 0.6 to 0.95 raised the
-contrast of the same patch of wallpaper (greyscale standard deviation) from 6.00 to 7.66,
-about 28%. Visibly clearer, but not the difference between seeing the wallpaper and not —
-the light theme's background colour is already near-white, so veiling a pale sea with pale
-colour does little. A dark theme should show more; that is not measured yet.
+The measured gain is **modest**, in both themes:
+
+| Theme | Strength | Mean | Contrast (sd) | As % of mean |
+| --- | --- | --- | --- | --- |
+| Light | 0.60 | 230.5 | 6.00 | 2.6% |
+| Light | 0.95 | 225.8 | 7.66 | 3.4% |
+| Dark | 0.60 | 49.0 | 5.25 | 10.7% |
+| Dark | 0.95 | 58.6 | 6.95 | **11.9%** |
+
+The absolute gain is similar either way (+28% and +32%), but the last column is what the
+eye actually judges: in the dark theme the wallpaper's variation is 11.9% of the
+background level against 3.4% in the light one, 3.5x more.
+
+Which gives better advice than any slider: **use a dark theme if you want the wallpaper
+to be obvious.** A light interface is white and so is its veil, so the whole picture sits
+in the highlights and the waves get flattened against it. That is inherent to the light
+theme, not a value someone set wrong.
+
 **"I cannot see the wallpaper at all" is almost always Background Opacity still at 1.**
 
 Press Apply afterwards to rebuild. Rebuilding reinstalls the themes, which resets Orca's
