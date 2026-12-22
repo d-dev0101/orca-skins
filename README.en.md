@@ -60,20 +60,27 @@ asks you about it explicitly.
 
 | Skin | Source | Media in this repo? |
 | --- | --- | --- |
-| 🌊 **Open Sea** | open-sea-skin's WebGPU ocean, rendered offline | ✅ yes (ours, MIT) |
+| 🌊 **Open Sea** | open-sea-skin's WebGPU ocean, rendered offline: SEA STATE 85 swells at dusk | ✅ yes (ours, MIT) |
+| 🌊 **Open Sea · Afternoon** | The same engine at SEA STATE 45, a calm afternoon (**off by default**, below) | ✅ yes (ours, MIT) |
 | 🌌 **Aurora** | our own WebGPU scene ([`scenes/aurora`](scenes/aurora/)), rendered offline | ✅ yes (ours, MIT) |
 | 🌈 **Sonoma Graphic** | macOS `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ no — read from your Mac |
 | 🛰️ **Aerial Earth** | An Aerial macOS already downloaded, else a system dynamic HEIC | ❌ no — read from your Mac |
 
 Plus **127 more from the Apple Aerial source**, one click each (below).
 
-Of the four built-ins, two carry our own media (Open Sea and Aurora, about 11 MB
-together) and two are recipes — transcoded from this machine's macOS wallpapers
-at install time, with only a `skin.json` and a placeholder we drew in the repo.
+Of the five built-ins, three carry our own media (Open Sea, Open Sea · Afternoon and
+Aurora, about 18 MB together) and two are recipes — transcoded from this machine's macOS
+wallpapers at install time, with only a `skin.json` and a placeholder we drew in the repo.
+
+**Open Sea · Afternoon ships disabled.** It is the previous default clip, kept for anyone
+who prefers a quiet backdrop. Each skin costs about 6 MB of Orca's 50 MB plugin budget, so
+it is not installed unless you set `enabled` to `true` in its `skin.json`.
 
 > **About copyright**: macOS wallpapers and Apple Aerial belong to Apple.
 > This repository ships **no Apple media at all**, not even a thumbnail — the list
-> references Apple's own snapshot URLs rather than downloading them. Transcoded files
+> on the command line references Apple's own snapshot URLs rather than downloading them,
+> and in the panel, which has no network, the worker fetches a snapshot, scales it to
+> 248 px and hands it over as a data URI that never leaves your machine. Transcoded files
 > live only in your own `~/.orca-skins/`. Two guards hold the line: a unit test in
 > `test/skins.test.mjs` and the `guard-media` CI job.
 
@@ -537,6 +544,10 @@ button is greyed out with the reason, rather than doing nothing when clicked.
 - **Simulated UI is always labelled.** Real captures live in
   [`docs/screenshots`](docs/screenshots/); anything with drawn Orca chrome around it is
   in `docs/mockups/`, suffixed `-mockup`, with a badge rendered into the image.
+- **An Orca plugin is capped at 50 MB and 2000 files, and each skin is roughly one 6 MB
+  video.** Four built-ins plus a few added aerials plus one baked variant reaches the cap.
+  `orca-skins build` measures what it produced and fails with the per-skin sizes, naming
+  which to disable, rather than letting `install` refuse it with only a byte count.
 - **Orca may change its limits.** They are written down in
   [`docs/orca-notes.md`](docs/orca-notes.md).
 - **There is no CI coverage on macOS.** The Linux jobs (Node 20/22/24) and

@@ -57,19 +57,25 @@
 
 | 皮肤 | 来源 | 素材在仓库里吗 |
 | --- | --- | --- |
-| 🌊 **开放海 / Open Sea** | open-sea-skin 的 WebGPU 海洋，离线渲染 | ✅ 在（我们自己的，MIT） |
+| 🌊 **开放海 / Open Sea** | open-sea-skin 的 WebGPU 海洋，离线渲染：SEA STATE 85 的涌浪 + 黄昏 | ✅ 在（我们自己的，MIT） |
+| 🌊 **开放海 · 午后 / Open Sea · Afternoon** | 同一个引擎，SEA STATE 45 的午后平静海面（**默认不启用**，见下） | ✅ 在（我们自己的，MIT） |
 | 🌌 **极光 / Aurora** | 自己写的 WebGPU 场景（[`scenes/aurora`](scenes/aurora/)），离线渲染 | ✅ 在（我们自己的，MIT） |
 | 🌈 **Sonoma 流光 / Sonoma Graphic** | macOS `/System/Library/Desktop Pictures/.wallpapers/Sonoma/*.mov` | ❌ 不在，装的时候从你本机读 |
 | 🛰️ **航拍地球 / Aerial Earth** | macOS 已下载的 Aerial；没有就退回系统动态 HEIC | ❌ 不在，装的时候从你本机读 |
 
 再加上 **Apple Aerial 在线源里的 127 个**，点一下就能加进来（见下）。
 
-内置的四套里，两套的素材是我们自己的（开放海、极光，合计约 11 MB），
+内置的五套里，三套的素材是我们自己的（开放海、开放海 · 午后、极光，合计约 18 MB），
 两套是配方——装的时候从你本机的 macOS 壁纸现场转码，仓库里只有 `skin.json` 和一张自画的占位缩略图。
+
+**「开放海 · 午后」默认不启用。** 它是原来的那版默认素材，留着给喜欢安静背景的人。
+每套皮肤差不多要占掉 Orca 插件 50 MB 额度里的 6 MB，所以不默认装；
+把它 `skin.json` 里的 `enabled` 改成 `true` 就会跟着装。
 
 > **关于版权**：macOS 壁纸和 Apple Aerial 的版权属于 Apple。
 > 这个仓库**一个 Apple 的素材文件都没有**，连缩略图都没有——
-> 列表里的缩略图直接引用 Apple 自己的地址，不下载。
+> 命令行列表里的缩略图只是 Apple 的地址，不下载；面板里因为拿不到网络，
+> 由 worker 取回快照图、缩到 248 px、以 data URI 传给面板，只存在于内存和你自己的机器上。
 > 转码出来的文件只存在你自己机器的 `~/.orca-skins/` 里。
 > 这条规矩有两道闸：`test/skins.test.mjs` 的单测，和 CI 里的 `guard-media`。
 
@@ -516,6 +522,10 @@ node tools/scene/render.mjs --scene scenes/aurora --name aurora     # 烘焙
 - **模拟界面一律标注。** 真机截图在 [`docs/screenshots`](docs/screenshots/)；
   凡是 Orca 外壳由我们画出来的都放在 `docs/mockups/`，文件名带 `-mockup` 后缀，
   图里还渲了一条标识条。
+- **一个 Orca 插件最多 50 MB / 2000 个文件，而每套皮肤差不多就是一条 6 MB 的视频。**
+  四套内置加上几套自己加的 Aerial，再加一次烘焙产物，就会顶到上限。
+  `orca-skins build` 会在产出之后自己量，超了就带着每套皮肤的体积报错，直说该停用哪一套，
+  而不是等到 `install` 被 Orca 以一句字节数拒掉。
 - **Orca 升级可能改限制。** 都记在 [`docs/orca-notes.md`](docs/orca-notes.md)。
 - **macOS 上没有 CI 保障。** CI 的 Linux 任务（Node 20/22/24）和 guard-media 是阻塞的、
   每次都跑；**macOS 任务是不阻塞的**（`continue-on-error`），因为这个仓库的 macOS runner
