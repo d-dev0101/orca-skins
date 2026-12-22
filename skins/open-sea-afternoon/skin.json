@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "open-sea-afternoon",
+  "name": {
+    "zh": "开放海 · 午后",
+    "en": "Open Sea · Afternoon"
+  },
+  "description": {
+    "zh": "开放海原来的那版：SEA STATE 45、午后平静海面，冷蓝偏白。颜色和浅色界面很接近，所以看起来更像一层淡背景而不是一张壁纸；想要安静不抢眼的就用这套。",
+    "en": "Open Sea as it was: SEA STATE 45, a calm afternoon, cool blue-white. Its colours sit close to a light interface, so it reads as a quiet backdrop rather than a picture. Pick this one when you want it unobtrusive."
+  },
+  "author": "d-dev0101",
+  "license": "MIT",
+  "credit": "Ocean engine from https://github.com/d-dev0101/open-sea-skin (MIT)",
+  "bases": [
+    "dark",
+    "light"
+  ],
+  "background": {
+    "opacity": 0.9,
+    "size": "cover",
+    "position": "center"
+  },
+  "tokens": {
+    "dark": {
+      "--background": "#06202c",
+      "--foreground": "#dceff5",
+      "--primary": "#5fd3d6",
+      "--primary-foreground": "#04161f",
+      "--ring": "#7ae0e2",
+      "--text-link": "#8fe6e8"
+    },
+    "light": {
+      "--background": "#eef7fa",
+      "--foreground": "#12303c",
+      "--primary": "#0e7d86",
+      "--primary-foreground": "#f4fbfd",
+      "--ring": "#138b8b",
+      "--text-link": "#0b6d75"
+    }
+  },
+  "source": {
+    "kind": "bundled",
+    "image": "assets/open-sea-afternoon.webp",
+    "video": "assets/open-sea-afternoon.mp4"
+  }
+}

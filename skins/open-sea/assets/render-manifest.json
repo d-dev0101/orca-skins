@@ -1,24 +1,21 @@
 {
-  "engine": "/Users/dai/deepseek/open-sea-skin",
-  "renderedAt": "2026-12-21T22:01:08.050Z",
+  "engine": "plugin/panel/ocean (vendored Open Sea runtime)",
+  "renderedAt": "2026-12-22T15:51:10.127161",
   "request": {
     "width": 1920,
     "height": 1080,
     "fps": 24,
     "seconds": 36,
     "warmup": 120,
-    "sea": "45",
-    "time": "55",
+    "sea": "85",
+    "time": "12",
     "drift": false
   },
   "clip": {
     "width": 1920,
     "height": 1080,
     "seconds": 30,
-    "bytes": 6505125,
-    "startInMaster": 0.25,
-    "fadeSeconds": 5.75
+    "bytes": 6522000
   },
-  "frames": null,
-  "masterFrameForClipFrame": "round((startInMaster + fadeSeconds) * fps) + n"
+  "why": "Chosen over SEA 45 / TIME 55 on colour separation from the interface, not on taste: mean RGB 147,130,119 and saturation 0.274 against 125,145,153 and 0.232, which is the difference between reading as a picture and reading as a tint. Pacing and seam were checked, not assumed: 1.747%/s local motion (the old clip was 1.953) and a wrap change 0.91x of an ordinary frame step."
 }

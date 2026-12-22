@@ -1,16 +1,26 @@
 {
   "schemaVersion": 1,
   "id": "open-sea",
-  "name": { "zh": "开放海", "en": "Open Sea" },
+  "name": {
+    "zh": "开放海",
+    "en": "Open Sea"
+  },
   "description": {
-    "zh": "从 Open Sea 项目的 WebGPU 实时海洋离线渲染出来的循环海面。素材是本项目自制的，随仓库一起分发。",
-    "en": "A looping sea rendered offline from the Open Sea project's realtime WebGPU ocean. The media is ours and ships with this repository."
+    "zh": "从 Open Sea 项目的 WebGPU 实时海洋离线渲染出来的循环海面：SEA STATE 85 的大涌浪，低太阳的黄昏橘调。暖色和冷白的界面反差大，所以在 Orca 里一眼看得出是一张壁纸。素材是本项目自制的，随仓库一起分发。",
+    "en": "A looping sea rendered offline from the Open Sea project's realtime WebGPU ocean: SEA STATE 85 swells under a low dusk sun. The warm tones separate from a cool interface, so it reads as a picture rather than a tint. The media is ours and ships with this repository."
   },
   "author": "d-dev0101",
   "license": "MIT",
   "credit": "Ocean engine from https://github.com/d-dev0101/open-sea-skin (MIT)",
-  "bases": ["dark", "light"],
-  "background": { "opacity": 0.9, "size": "cover", "position": "center" },
+  "bases": [
+    "dark",
+    "light"
+  ],
+  "background": {
+    "opacity": 0.9,
+    "size": "cover",
+    "position": "center"
+  },
   "tokens": {
     "dark": {
       "--background": "#06202c",
