@@ -155,8 +155,16 @@ export async function findPlaywrightChromium() {
     const builds = entries.filter(name => /^chromium-\d+$/.test(name)).sort().reverse()
     for (const build of builds) {
       for (const relative of [
+        // Playwright's layout is architecture-suffixed on Apple Silicon; the
+        // unsuffixed names are the older ones and still appear on Intel.
+        // Recent Playwright ships "Google Chrome for Testing.app", older ones
+        // "Chromium.app"; both layouts appear in the wild.
+        'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+        'chrome-mac/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+        'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium',
         'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
         'chrome-linux/chrome',
+        'chrome-linux-arm64/chrome',
         'chrome-win/chrome.exe',
       ]) {
         const candidate = join(root, build, relative)

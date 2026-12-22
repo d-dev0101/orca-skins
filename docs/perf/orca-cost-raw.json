@@ -1,5 +1,61 @@
 [
   {
+    "label": "full",
+    "processes": 16,
+    "sampleSeconds": 150,
+    "cpuPercentMedian": 44.4,
+    "cpuPercentPeak": 72.5,
+    "rssMbMedian": 2000,
+    "measuredAt": "2026-12-22T02:58:25.333Z"
+  },
+  {
+    "label": "baseline-builtin",
+    "processes": 16,
+    "sampleSeconds": 100,
+    "cpuPercentMedian": 36.6,
+    "cpuPercentPeak": 68.7,
+    "rssMbMedian": 2109,
+    "measuredAt": "2026-12-22T03:00:59.202Z"
+  },
+  {
+    "label": "probe",
+    "processes": 17,
+    "sampleSeconds": 12,
+    "byRole": {
+      "main": {
+        "cpuPercentMedian": 0.2,
+        "cpuPercentPeak": 1,
+        "rssMbMedian": 1069
+      },
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0,
+        "rssMbMedian": 224
+      },
+      "other": {
+        "cpuPercentMedian": 0.6,
+        "cpuPercentPeak": 1.8,
+        "rssMbMedian": 1116
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 29.6,
+        "cpuPercentPeak": 31.7,
+        "rssMbMedian": 180
+      },
+      "renderer": {
+        "cpuPercentMedian": 7.5,
+        "cpuPercentPeak": 23,
+        "rssMbMedian": 574
+      },
+      "total": {
+        "cpuPercentMedian": 38.3,
+        "cpuPercentPeak": 50.6,
+        "rssMbMedian": 3162
+      }
+    },
+    "measuredAt": "2026-12-22T03:02:01.489Z"
+  },
+  {
     "label": "A-baseline-builtin-no-studio",
     "processes": 16,
     "sampleSeconds": 90,
@@ -190,6 +246,44 @@
     "measuredAt": "2026-12-22T03:15:50.837Z"
   },
   {
+    "label": "probe2",
+    "processes": 15,
+    "sampleSeconds": 30,
+    "byRole": {
+      "other": {
+        "cpuPercentMedian": 4.8,
+        "cpuPercentPeak": 4.8,
+        "rssMbMedian": 1153
+      },
+      "utility": {
+        "cpuPercentMedian": 0.1,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 201
+      },
+      "main": {
+        "cpuPercentMedian": 1.3,
+        "cpuPercentPeak": 1.3,
+        "rssMbMedian": 805
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0,
+        "rssMbMedian": 164
+      },
+      "renderer": {
+        "cpuPercentMedian": 0.1,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 545
+      },
+      "total": {
+        "cpuPercentMedian": 5.3,
+        "cpuPercentPeak": 5.3,
+        "rssMbMedian": 2864
+      }
+    },
+    "measuredAt": "2026-12-22T03:17:32.423Z"
+  },
+  {
     "label": "A-no-wallpaper",
     "processes": 17,
     "sampleSeconds": 120,
@@ -226,6 +320,82 @@
       }
     },
     "measuredAt": "2026-12-22T03:20:29.339Z"
+  },
+  {
+    "label": "full-wallpaper",
+    "processes": 17,
+    "sampleSeconds": 120,
+    "byRole": {
+      "other": {
+        "cpuPercentMedian": 4.2,
+        "cpuPercentPeak": 8.2,
+        "rssMbMedian": 1188
+      },
+      "utility": {
+        "cpuPercentMedian": 1.1,
+        "cpuPercentPeak": 3.4,
+        "rssMbMedian": 257
+      },
+      "main": {
+        "cpuPercentMedian": 1.8,
+        "cpuPercentPeak": 4.2,
+        "rssMbMedian": 883
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 166
+      },
+      "renderer": {
+        "cpuPercentMedian": 0.6,
+        "cpuPercentPeak": 3.3,
+        "rssMbMedian": 596
+      },
+      "total": {
+        "cpuPercentMedian": 8.8,
+        "cpuPercentPeak": 16.5,
+        "rssMbMedian": 3082
+      }
+    },
+    "measuredAt": "2026-12-22T03:22:54.934Z"
+  },
+  {
+    "label": "eco-wallpaper",
+    "processes": 17,
+    "sampleSeconds": 120,
+    "byRole": {
+      "other": {
+        "cpuPercentMedian": 2.8,
+        "cpuPercentPeak": 4.2,
+        "rssMbMedian": 1157
+      },
+      "utility": {
+        "cpuPercentMedian": 0.5,
+        "cpuPercentPeak": 4,
+        "rssMbMedian": 246
+      },
+      "main": {
+        "cpuPercentMedian": 1.7,
+        "cpuPercentPeak": 2.1,
+        "rssMbMedian": 812
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 167
+      },
+      "renderer": {
+        "cpuPercentMedian": 0.3,
+        "cpuPercentPeak": 6.4,
+        "rssMbMedian": 531
+      },
+      "total": {
+        "cpuPercentMedian": 4.9,
+        "cpuPercentPeak": 13.3,
+        "rssMbMedian": 2910
+      }
+    },
+    "measuredAt": "2026-12-22T03:25:20.492Z"
   },
   {
     "label": "R-no-wallpaper",
@@ -378,5 +548,195 @@
       }
     },
     "measuredAt": "2026-12-22T03:44:22.924Z"
+  },
+  {
+    "label": "F1-no-wallpaper",
+    "processes": 17,
+    "sampleSeconds": 180,
+    "byRole": {
+      "other": {
+        "cpuPercentMedian": 2,
+        "cpuPercentPeak": 4.5,
+        "rssMbMedian": 1109
+      },
+      "main": {
+        "cpuPercentMedian": 0.6,
+        "cpuPercentPeak": 2.5,
+        "rssMbMedian": 615
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 31,
+        "cpuPercentPeak": 31.5,
+        "rssMbMedian": 113
+      },
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 48
+      },
+      "renderer": {
+        "cpuPercentMedian": 7.1,
+        "cpuPercentPeak": 9.7,
+        "rssMbMedian": 505
+      },
+      "total": {
+        "cpuPercentMedian": 40.6,
+        "cpuPercentPeak": 42.3,
+        "rssMbMedian": 2401
+      }
+    },
+    "measuredAt": "2026-12-22T04:37:09.701Z"
+  },
+  {
+    "label": "F2-full",
+    "processes": 17,
+    "sampleSeconds": 180,
+    "byRole": {
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 48
+      },
+      "main": {
+        "cpuPercentMedian": 0.5,
+        "cpuPercentPeak": 0.8,
+        "rssMbMedian": 624
+      },
+      "other": {
+        "cpuPercentMedian": 1.7,
+        "cpuPercentPeak": 3.2,
+        "rssMbMedian": 1127
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 35.9,
+        "cpuPercentPeak": 37.1,
+        "rssMbMedian": 115
+      },
+      "renderer": {
+        "cpuPercentMedian": 7.7,
+        "cpuPercentPeak": 11.8,
+        "rssMbMedian": 454
+      },
+      "total": {
+        "cpuPercentMedian": 46.2,
+        "cpuPercentPeak": 49.2,
+        "rssMbMedian": 2369
+      }
+    },
+    "measuredAt": "2026-12-22T04:41:15.689Z"
+  },
+  {
+    "label": "F3-eco",
+    "processes": 17,
+    "sampleSeconds": 180,
+    "byRole": {
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 48
+      },
+      "main": {
+        "cpuPercentMedian": 0.6,
+        "cpuPercentPeak": 1.7,
+        "rssMbMedian": 628
+      },
+      "other": {
+        "cpuPercentMedian": 1.7,
+        "cpuPercentPeak": 14.9,
+        "rssMbMedian": 1206
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 36,
+        "cpuPercentPeak": 37,
+        "rssMbMedian": 119
+      },
+      "renderer": {
+        "cpuPercentMedian": 7.7,
+        "cpuPercentPeak": 9.8,
+        "rssMbMedian": 464
+      },
+      "total": {
+        "cpuPercentMedian": 46.3,
+        "cpuPercentPeak": 58.5,
+        "rssMbMedian": 2462
+      }
+    },
+    "measuredAt": "2026-12-22T04:44:55.681Z"
+  },
+  {
+    "label": "F4-still",
+    "processes": 17,
+    "sampleSeconds": 180,
+    "byRole": {
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 0.1,
+        "rssMbMedian": 48
+      },
+      "main": {
+        "cpuPercentMedian": 0.7,
+        "cpuPercentPeak": 2.1,
+        "rssMbMedian": 636
+      },
+      "other": {
+        "cpuPercentMedian": 1.9,
+        "cpuPercentPeak": 4.1,
+        "rssMbMedian": 1210
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 31,
+        "cpuPercentPeak": 31.8,
+        "rssMbMedian": 117
+      },
+      "renderer": {
+        "cpuPercentMedian": 7.3,
+        "cpuPercentPeak": 9.1,
+        "rssMbMedian": 519
+      },
+      "total": {
+        "cpuPercentMedian": 41.1,
+        "cpuPercentPeak": 43.9,
+        "rssMbMedian": 2538
+      }
+    },
+    "measuredAt": "2026-12-22T04:48:35.565Z"
+  },
+  {
+    "label": "F5-full-unfocused",
+    "processes": 17,
+    "sampleSeconds": 180,
+    "byRole": {
+      "utility": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 3.1,
+        "rssMbMedian": 201
+      },
+      "main": {
+        "cpuPercentMedian": 0.5,
+        "cpuPercentPeak": 4.4,
+        "rssMbMedian": 630
+      },
+      "other": {
+        "cpuPercentMedian": 2.1,
+        "cpuPercentPeak": 9.1,
+        "rssMbMedian": 1245
+      },
+      "gpu-process": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 31.7,
+        "rssMbMedian": 109
+      },
+      "renderer": {
+        "cpuPercentMedian": 0,
+        "cpuPercentPeak": 12.5,
+        "rssMbMedian": 464
+      },
+      "total": {
+        "cpuPercentMedian": 2.7,
+        "cpuPercentPeak": 53,
+        "rssMbMedian": 2647
+      }
+    },
+    "measuredAt": "2026-12-22T04:52:26.104Z"
   }
 ]
