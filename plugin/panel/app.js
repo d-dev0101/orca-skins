@@ -142,8 +142,17 @@ function render() {
   const filtered = state.category === 'all'
     ? state.aerials
     : state.aerials.filter(asset => asset.category.en === state.category)
-  const shown = filtered.slice(0, 24)
+  // What this Mac already has goes first. Those are the ones that cost nothing
+  // to use, and the list only renders the first two dozen rows: sorted by
+  // category alone they fell off the end, so the panel showed 24 "Get" buttons
+  // and none of the 17 that were ready. Caught looking at the real panel.
+  const ready = filtered.filter(asset => asset.availability === 'local')
+  const rest = filtered.filter(asset => asset.availability !== 'local')
+  const shown = [...ready, ...rest].slice(0, 24)
   aerials.replaceChildren(...shown.map(aerialRow))
+  $('aerial-ready').textContent = ready.length
+    ? `本机已有 ${ready.length} 个，排在最前 / ${ready.length} already on this Mac, listed first`
+    : ''
   $('aerial-more').textContent = filtered.length > shown.length
     ? `还有 ${filtered.length - shown.length} 个，用 orca-skins aerial 看全部 / ${filtered.length - shown.length} more; see them all with \`orca-skins aerial\``
     : ''
