@@ -244,12 +244,29 @@ export async function bakeOcean(options = {}) {
     say('launch', 'choosing a render engine')
     const engine = await resolveBakeEngine(executablePath ?? options.engine ?? null)
     say('launch', `starting ${engine.name}`)
-    browser = await chromium.launch({
+    // Its own empty profile, deleted with the rest of `work` in the finally
+    // below. The preferred engine is the person's everyday Chrome, so this
+    // must never touch their profile — and never ask macOS for the keychain
+    // key, which prompts them for their login password.
+    const { safeBrowserArgs } = await import('./engine.mjs')
+    const profileDir = join(work, 'chrome-profile')
+    await mkdir(profileDir, { recursive: true })
+    // launchPersistentContext, not launch: playwright-core refuses a
+    // --user-data-dir argument and takes the directory here instead. It sits
+    // inside `work`, which the finally below deletes.
+    browser = await chromium.launchPersistentContext(profileDir, {
       executablePath: engine.path,
       headless,
-      args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--enable-features=WebGPUService', '--hide-scrollbars'],
+      viewport: { width, height },
+      deviceScaleFactor: 1,
+      args: safeBrowserArgs([
+        '--enable-unsafe-webgpu',
+        '--use-angle=metal',
+        '--enable-features=WebGPUService',
+        '--hide-scrollbars',
+      ]),
     })
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+    const page = browser.pages()[0] ?? await browser.newPage()
     const pageErrors = []
     page.on('pageerror', error => pageErrors.push(error.message))
     // Two things about this URL, both load-bearing.

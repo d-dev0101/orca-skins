@@ -92,10 +92,7 @@ export async function probeChromium(binary, { timeoutMs = 45_000 } = {}) {
       // Metal on macOS, Vulkan elsewhere; without a backend headless has no GPU.
       ...(platform() === 'darwin' ? ['--use-angle=metal'] : ['--enable-features=Vulkan']),
       '--enable-features=WebGPUService',
-      '--disable-extensions',
-      '--no-first-run',
-      '--no-default-browser-check',
-      `--user-data-dir=${join(dir, 'profile')}`,
+      ...safeChromiumArgs(join(dir, 'profile')),
       '--virtual-time-budget=15000',
       '--dump-dom',
       `file://${page}`,
@@ -190,6 +187,60 @@ export const ENGINE_RANK = { browser: 0, orca: 1, playwright: 2 }
 
 /** The kind we would rather be on; anything else counts as having fallen back. */
 export const PREFERRED_KIND = 'browser'
+
+/**
+ * Flags every Chromium we start must carry, no exceptions.
+ *
+ * Chromium stores cookies and passwords encrypted with a key it keeps in the
+ * OS keychain, and asking for that key makes macOS prompt the person for their
+ * login password — "Google Chrome for Testing wants to use your confidential
+ * information stored in Chromium Safe Storage". That happened to the owner of
+ * this machine, from a probe. Nothing here ever logs in or stores a cookie, so
+ * there is no reason to touch the keychain at all: `--password-store=basic`
+ * keeps the key in the throwaway profile and `--use-mock-keychain` stops the
+ * request from reaching macOS.
+ *
+ * The profile matters just as much. The preferred engine is the person's own
+ * everyday Chrome, and a bake must not read, write, lock or take over their
+ * profile, history or logins. A render is stateless, so every launch gets its
+ * own empty `--user-data-dir` in a temp folder that is deleted afterwards.
+ */
+export const KEYCHAIN_SAFE_ARGS = Object.freeze([
+  '--password-store=basic',
+  '--use-mock-keychain',
+])
+
+/** Flags that keep a launch off the keychain and out of any real profile. */
+const SAFE_REST = Object.freeze([
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-extensions',
+  '--disable-sync',
+  // No "restore pages?" bubble and no crash reporting round trip.
+  '--disable-session-crashed-bubble',
+  '--disable-breakpad',
+])
+
+/**
+ * Arguments for a browser we spawn ourselves, profile included.
+ *
+ * Used for the probe, which runs the binary directly.
+ */
+export function safeChromiumArgs(userDataDir, extra = []) {
+  if (!userDataDir) throw new Error("a disposable --user-data-dir is required; never launch into the user's own profile")
+  return [...KEYCHAIN_SAFE_ARGS, `--user-data-dir=${userDataDir}`, ...SAFE_REST, ...extra]
+}
+
+/**
+ * The same flags without the profile, for playwright-core.
+ *
+ * It refuses `--user-data-dir` in `launch()` and takes the directory as the
+ * first argument of `launchPersistentContext` instead, so the profile is
+ * passed there and only the keychain and first-run flags come from here.
+ */
+export function safeBrowserArgs(extra = []) {
+  return [...KEYCHAIN_SAFE_ARGS, ...SAFE_REST, ...extra]
+}
 
 /**
  * How long one full bake takes per engine kind: 864 frames, 1920x1080, 24 fps,
