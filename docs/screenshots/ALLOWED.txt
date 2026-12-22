@@ -32,3 +32,4 @@
 22-panel-no-engine.png
 23-panel-orca-only.png
 61-strength-ab.png
+62-bgopacity-ab.png

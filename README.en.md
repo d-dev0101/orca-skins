@@ -96,7 +96,7 @@ Then, in Orca:
 
 1. **Settings → Appearance → Theme.** The skins are in the Light theme and Dark theme
    pickers, grouped by Orca under **Orca Skins · 动态壁纸**. Pick one in each.
-2. **Set Background Opacity below 1** (**0.45–0.6** recommended; try 0.5 first).
+2. **Set Background Opacity below 1** (**0.5** recommended; anything at or below 0.75 measures the same).
 
 > ⚠️ **Skip step 2 and you will see nothing at all.** This is where people get stuck.
 > It defaults to **1** — a fully opaque interface — and the wallpaper is painted
