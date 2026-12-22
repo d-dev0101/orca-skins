@@ -132,11 +132,22 @@ export default function activate(orca) {
    */
   const thumbnails = new Map()
   orca.panels.handle('aerial.thumbnail', async ({ id, url }) => {
-    if (!url || !/^https:\/\/sylvan\.apple\.com\//.test(url)) return { dataUri: null, reason: 'not an Apple snapshot URL' }
     if (thumbnails.has(id)) return { dataUri: thumbnails.get(id) }
     try {
       const { httpGet } = await lib('net')
-      const bytes = await httpGet(url, { timeoutMs: 20_000 })
+      let bytes = null
+      if (url && /^https:\/\/sylvan\.apple\.com\//.test(url)) {
+        bytes = await httpGet(url, { timeoutMs: 20_000 }).catch(() => null)
+      }
+      if (!bytes) {
+        // Apple does not publish a snapshot for every shot id — Grand Canyon,
+        // Yosemite, Iceland and Patagonia all 404. When the clip is already on
+        // this Mac a frame of the clip itself is a better thumbnail than a grey
+        // box, and costs one local decode.
+        const local = await localFrame(id)
+        if (!local) return { dataUri: null, reason: 'no snapshot published and no local copy' }
+        bytes = local
+      }
       // These are ~400 KB JPEGs; shrink before they cross the bridge and sit
       // in a panel's memory, and cap how many are kept.
       const { requireFfmpeg, run } = await lib('media')
@@ -243,6 +254,33 @@ export default function activate(orca) {
     if (installed.code !== 0) throw new Error(installed.parsed?.error?.message ?? 'install failed')
     return { themes: result.themes.length, profile: result.profile.id, pluginKey: installed.parsed?.result?.pluginKey ?? null }
   })
+
+  /** One frame out of the copy macOS already downloaded, as JPEG bytes. */
+  async function localFrame(assetId) {
+    const { catalogWithLocal } = await lib('aerial')
+    const catalogue = await catalogWithLocal().catch(() => null)
+    const asset = catalogue?.assets.find(item => item.id === String(assetId).toUpperCase())
+    if (!asset?.localPath) return null
+    const { requireFfmpeg, run } = await lib('media')
+    const { join } = await import('node:path')
+    const { tmpdir } = await import('node:os')
+    const { readFile, rm } = await import('node:fs/promises')
+    const out = join(tmpdir(), `orca-skins-frame-${assetId}.jpg`)
+    try {
+      const ffmpeg = await requireFfmpeg()
+      const { code } = await run(ffmpeg, [
+        '-hide_banner', '-loglevel', 'error', '-y',
+        '-ss', '20', '-i', asset.localPath,
+        '-frames:v', '1', '-vf', 'scale=248:-2', '-q:v', '6', '-update', '1', out,
+      ])
+      if (code !== 0) return null
+      return await readFile(out)
+    } catch {
+      return null
+    } finally {
+      await rm(out, { force: true })
+    }
+  }
 
   async function registerAerial(asset) {
     const { mkdir, writeFile } = await import('node:fs/promises')
