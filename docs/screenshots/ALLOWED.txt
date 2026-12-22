@@ -31,3 +31,4 @@
 20-panel-engine-chrome.png
 22-panel-no-engine.png
 23-panel-orca-only.png
+61-strength-ab.png

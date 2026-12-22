@@ -215,9 +215,14 @@ The "Orca Skins" card has a **Wallpaper strength** slider.
 
 Orca paints a veil of the theme's background colour over the wallpaper at `1 − this
 value`, so higher shows more of the picture and 1 paints no veil at all. **0.85–0.95
-works well**; below 0.6 the sea visibly greys out. The built-in skins used to default to
-0.6, which is a large part of why the wallpaper could look like it had not applied — the
-default is now 0.9.
+works well**; the built-in skins now default to 0.9, up from 0.6.
+
+The measured gain is **modest**: in the light theme, going from 0.6 to 0.95 raised the
+contrast of the same patch of wallpaper (greyscale standard deviation) from 6.00 to 7.66,
+about 28%. Visibly clearer, but not the difference between seeing the wallpaper and not —
+the light theme's background colour is already near-white, so veiling a pale sea with pale
+colour does little. A dark theme should show more; that is not measured yet.
+**"I cannot see the wallpaper at all" is almost always Background Opacity still at 1.**
 
 Press Apply afterwards to rebuild. Rebuilding reinstalls the themes, which resets Orca's
 theme choice, so pick the skin again in Settings → Appearance.
