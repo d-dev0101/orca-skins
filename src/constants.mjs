@@ -29,3 +29,10 @@ export const PLUGIN_ID = 'wallpaper-skins'
 export const PLUGIN_NAME = 'Orca Skins · 动态壁纸'
 // `background.videoPath` needs a recent Orca; themes themselves need >= 1.4.245.
 export const ENGINES_ORCA = '>=1.4.300'
+
+/**
+ * What Orca will accept as one plugin. Exceeding either is not a warning: the
+ * install is refused outright, and the message it gives ("plugin exceeds the
+ * 52428800-byte limit") does not say which skin to drop.
+ */
+export const PLUGIN_LIMITS = { maxBytes: 50 * 1024 * 1024, maxFiles: 2000 }

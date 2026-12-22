@@ -4,7 +4,7 @@
 import { mkdir, rm, writeFile, copyFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { paths } from './paths.mjs'
-import { PLUGIN_ID, PLUGIN_NAME, ENGINES_ORCA } from './constants.mjs'
+import { PLUGIN_ID, PLUGIN_NAME, ENGINES_ORCA, PLUGIN_LIMITS } from './constants.mjs'
 import { loadSkins, materialize, exists } from './skins.mjs'
 import { resolveProfile, readState } from './profiles.mjs'
 import { run } from './media.mjs'
@@ -140,6 +140,12 @@ export async function buildPlugin(options = {}) {
   await writeFile(join(outDir, 'README.md'), readme(built, skipped), 'utf8')
   await writeFile(join(outDir, '.gitignore'), '*\n', 'utf8')
 
+  // Orca refuses a plugin over its size limit, and says only that it is over,
+  // not which skin pushed it there. Every skin costs roughly one video, so a
+  // few added aerials plus a baked variant will cross it. Fail here, where we
+  // still know the per-skin sizes, rather than let `install` refuse it later.
+  await assertFitsOrca(outDir)
+
   return { outDir, manifest, themes, built, skipped, profile }
 }
 
@@ -167,3 +173,47 @@ function readme(built, skipped) {
 }
 
 export { readFile }
+
+
+/** Fail with the per-skin sizes, rather than Orca's byte count on its own. */
+export async function assertFitsOrca(outDir) {
+  const { readdir, stat } = await import('node:fs/promises')
+  let total = 0
+  let files = 0
+  const perSkin = []
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) { await walk(full); continue }
+      const info = await stat(full)
+      total += info.size
+      files += 1
+    }
+  }
+  await walk(outDir)
+
+  const mediaDir = join(outDir, 'media')
+  for (const entry of await readdir(mediaDir, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory()) continue
+    let size = 0
+    for (const file of await readdir(join(mediaDir, entry.name))) {
+      size += (await stat(join(mediaDir, entry.name, file))).size
+    }
+    perSkin.push({ id: entry.name, bytes: size })
+  }
+  perSkin.sort((a, b) => b.bytes - a.bytes)
+
+  if (total <= PLUGIN_LIMITS.maxBytes && files <= PLUGIN_LIMITS.maxFiles) {
+    return { bytes: total, files, perSkin, fits: true }
+  }
+
+  const mb = (n) => `${(n / 1024 / 1024).toFixed(1)} MB`
+  const worst = perSkin.slice(0, 4).map(s => `  ${s.id}  ${mb(s.bytes)}`).join('\n')
+  throw new Error(
+    `这套皮肤装不进 Orca / this build will not fit in Orca\n`
+    + `  ${mb(total)} / ${mb(PLUGIN_LIMITS.maxBytes)}，${files} 个文件 / ${PLUGIN_LIMITS.maxFiles}\n`
+    + `占得最多的 / largest:\n${worst}\n`
+    + `每套皮肤差不多就是一条视频，去掉或停用一两套再来 / each skin is about one video; `
+    + `disable one or two and build again`,
+  )
+}

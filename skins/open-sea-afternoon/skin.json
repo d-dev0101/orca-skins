@@ -6,8 +6,8 @@
     "en": "Open Sea · Afternoon"
   },
   "description": {
-    "zh": "开放海原来的那版：SEA STATE 45、午后平静海面，冷蓝偏白。颜色和浅色界面很接近，所以看起来更像一层淡背景而不是一张壁纸；想要安静不抢眼的就用这套。",
-    "en": "Open Sea as it was: SEA STATE 45, a calm afternoon, cool blue-white. Its colours sit close to a light interface, so it reads as a quiet backdrop rather than a picture. Pick this one when you want it unobtrusive."
+    "zh": "开放海原来的那版：SEA STATE 45、午后平静海面，冷蓝偏白。颜色和浅色界面很接近，所以看起来更像一层淡背景而不是一张壁纸；想要安静不抢眼的就用这套。 默认不启用：每套皮肤差不多要占掉 Orca 插件 50 MB 额度里的 6 MB，把 skin.json 里的 enabled 改成 true 就会跟着装。",
+    "en": "Open Sea as it was: SEA STATE 45, a calm afternoon, cool blue-white. Its colours sit close to a light interface, so it reads as a quiet backdrop rather than a picture. Pick this one when you want it unobtrusive. Off by default: each skin costs about 6 MB of Orca's 50 MB plugin budget. Set enabled to true in its skin.json to include it."
   },
   "author": "d-dev0101",
   "license": "MIT",
@@ -43,5 +43,6 @@
     "kind": "bundled",
     "image": "assets/open-sea-afternoon.webp",
     "video": "assets/open-sea-afternoon.mp4"
-  }
+  },
+  "enabled": false
 }
