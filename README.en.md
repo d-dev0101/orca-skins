@@ -94,10 +94,20 @@ the cache and finish in seconds.
 
 Then, in Orca:
 
-1. **Settings → Appearance → Theme**, pick an entry such as `开放海 · Open Sea（深色）`;
-2. On the same page, **set Background Opacity below 1** (0.5–0.7 looks good). The
-   wallpaper is painted **under** the UI, so without this you will not see it. That is
-   Orca's own behaviour and a plugin cannot change it.
+1. **Settings → Appearance → Theme.** The skins are in the Light theme and Dark theme
+   pickers, grouped by Orca under **Orca Skins · 动态壁纸**. Pick one in each.
+2. **Set Background Opacity below 1** (0.5–0.7 looks good).
+
+> ⚠️ **Skip step 2 and you will see nothing at all.** This is where people get stuck.
+> It defaults to **1** — a fully opaque interface — and the wallpaper is painted
+> *under* it. Worse, you **cannot scroll to the setting** on the Appearance page:
+> search the settings for "Background Opacity", and note it is a **stepper**, not a
+> slider. Change 1 to 0.6 and press Return.
+> A plugin cannot do this for you: Orca's `appearance.apply` publishes colours only.
+
+> ℹ️ **Reinstalling the plugin resets the theme back to "built-in".** After
+> `orca-skins install`, pick the theme again in Settings → Appearance. Changing the
+> power profile also reinstalls, so the same applies.
 
 For the panel:
 
@@ -333,6 +343,15 @@ Frame-by-frame fidelity: [`docs/comparisons`](docs/comparisons/README.md).
   labelled mockup.
 - **Orca may change its limits.** They are written down in
   [`docs/orca-notes.md`](docs/orca-notes.md).
+- **There is no CI coverage on macOS.** The Linux jobs (Node 20/22/24) and
+  `guard-media` block the build and run every time; the **macOS job does not block**
+  (`continue-on-error`), because this repository's macOS runners queue until they are
+  cancelled without a single step running. So the macOS-only paths — system wallpaper
+  discovery, the System Settings hand-off, `sips` frame extraction — are covered by
+  hand on a real Mac and by nothing else. Verify those on a Mac when you change them.
+- **Remote thumbnails do not render in the panel.** An Orca panel has no network, and
+  that covers `<img src="https://…">`, so every Apple Aerial row shows a local
+  placeholder rather than Apple's snapshot. The `orca-skins aerial` CLI is unaffected.
 
 ## Credits
 

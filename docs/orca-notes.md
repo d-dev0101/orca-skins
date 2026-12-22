@@ -97,3 +97,67 @@ orca skills get orca-plugin-authoring --reference references/manifest.md
 
 Content-only plugins need no approval because nothing runs. The plugin this
 project generates is one of them (`execution: "data"`).
+
+## 面板里踩到的两个坑 / Two traps inside a panel
+
+这两条是在真机上才暴露出来的，代码读不出来。
+
+Both of these only showed up in a real window.
+
+### `plugin.request` 是位置参数 / `plugin.request` is positional
+
+```js
+// 错 / wrong — name 校验失败，面板上是一行红字
+const answer = await orca.plugin.request({ name, input, timeoutMs })
+return answer.output
+
+// 对 / right — 位置参数，直接返回处理器的返回值
+return orca.plugin.request(name, input, { timeoutMs })
+```
+
+类型在 `.orca/types/orca-services/index.d.ts` 的 `PluginBridgeApi` 里：
+`request(name, input?, options?)`。传错了会报
+`name: is 1-128 letters, digits, or . _ : -`，看起来像名字不合法，其实是参数位置错了。
+
+The typings say `request(name, input?, options?)`. Getting it wrong reports
+`name: is 1-128 letters, digits, or . _ : -`, which reads like an invalid
+handler name and is actually the wrong argument shape.
+
+### 面板 frame 不加载嵌套 iframe / A panel frame does not load a nested iframe
+
+`<iframe src="./something.html">` 在面板里**不会加载**，没有报错，就是一个空框。
+需要独立的一页就再贡献一个 panel：
+
+An `<iframe src="./something.html">` inside a panel simply does not load. No
+error, just an empty box. If you need a page of its own, contribute another
+panel:
+
+```json
+{ "id": "ocean", "title": "Open Sea", "entry": "panel/ocean-stage.html",
+  "ui": "html", "whenHidden": "keep" }
+```
+
+`whenHidden: "keep"` 对持有 WebGPU 设备的页面很重要，否则每次切走都要重建。
+
+`whenHidden: "keep"` matters for a page holding a WebGPU device; without it the
+device is thrown away every time the tab is hidden.
+
+### 远端图片在面板里加载不出来 / Remote images do not load in a panel
+
+「无网络」这条对 `<img src="https://…">` 同样成立。Apple Aerial 列表里引用
+`sylvan.apple.com` 的缩略图在面板里一张都不会出现，只会走降级占位。
+所以缩略图的降级链不是可选项，是必需品。
+
+The "no network" rule covers `<img src="https://…">` too. The Apple Aerial
+thumbnails referenced from `sylvan.apple.com` never appear in a panel; every row
+falls back to its placeholder. The fallback is not a nicety, it is the only
+thing a panel will ever show for a remote image.
+
+### 背景不透明度藏得很深 / Background Opacity is buried
+
+设置 → 外观里**滚不到**它。要用设置页顶部的搜索框搜「背景不透明度」，
+而且它是一个 stepper 不是滑块，默认值 1。不调到 1 以下，壁纸完全看不见。
+
+You cannot scroll to it on the Appearance page. Search the settings for
+"Background Opacity"; it is a stepper, not a slider, and it defaults to 1. Until
+it is below 1 the wallpaper is completely invisible.

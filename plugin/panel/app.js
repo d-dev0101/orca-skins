@@ -253,12 +253,43 @@ async function apply() {
   }
 }
 
+/**
+ * Baking a wallpaper from the live scene needs a browser with WebGPU. Say which
+ * one will be used before anything is pressed: a button whose cost is invisible
+ * is a button nobody should press.
+ */
+async function loadEngine() {
+  const note = $('engine-note')
+  const button = $('rebake')
+  try {
+    const answer = await ask('engine.detect', {})
+    state.engine = answer
+    if (answer.chosen) {
+      button.disabled = false
+      note.className = 'note'
+      note.textContent = `将使用：${answer.chosen.name}（已在本机，无需下载）/ will use ${answer.chosen.name}, already here`
+    } else {
+      button.disabled = true
+      note.className = 'note warn'
+      const offer = answer.engines.find(engine => engine.installSizeMb > 0)
+      note.textContent = '本机没有能跑 WebGPU 的渲染引擎，按钮不可用。'
+        + (offer ? `装一个即可：npx playwright install chromium（约 ${offer.installSizeMb} MB）` : '')
+        + ' / No engine on this machine can render WebGPU, so this is disabled.'
+    }
+  } catch (error) {
+    button.disabled = true
+    note.className = 'note warn'
+    note.textContent = `检查渲染引擎失败 / could not check: ${error?.message ?? error}`
+  }
+}
+
 async function load() {
   const machine = await ask('state', {})
   state.machine = machine
   state.skins = machine.skins
   renderProfiles()
   render()
+  loadEngine().catch(() => {})
   try {
     const catalogue = await ask('aerial.list', {})
     state.aerials = catalogue.assets
@@ -277,6 +308,14 @@ sheen = createSheen($('sheen'), { plain: window.matchMedia('(prefers-reduced-mot
 // Orca's panel frame does not load a nested iframe, so the live ocean is a
 // panel of its own. Nothing here can focus another panel — `commands.run` has
 // no action for it — so this says where it is rather than failing silently.
+$('rebake').addEventListener('click', () => {
+  // Wired to the engine check; the bake itself is the next piece of work.
+  $('note').className = 'note'
+  $('note').textContent = state.engine?.chosen
+    ? `会用 ${state.engine.chosen.name} 在本机重渲当前参数 / would re-render locally with ${state.engine.chosen.name}`
+    : '没有可用的渲染引擎 / no usable render engine'
+})
+
 $('open-ocean').addEventListener('click', () => {
   $('note').className = 'note'
   $('note').textContent = '在右侧栏切到 “Open Sea” 标签 / switch to the "Open Sea" tab in this sidebar'

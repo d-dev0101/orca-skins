@@ -142,6 +142,29 @@ export default function activate(orca) {
     return { landed: true, path: landed.path }
   })
 
+  // Probing launches browsers, so the answer is cached for the worker's life.
+  // A save restarts the worker, which is also when it is worth re-checking.
+  let engineCache = null
+  orca.panels.handle('engine.detect', async ({ refresh } = {}) => {
+    if (engineCache && !refresh) return engineCache
+    const { detectEngines, chooseEngine } = await lib('engine')
+    const engines = await detectEngines({ probe: true })
+    const { chosen } = await chooseEngine({ engines })
+    engineCache = {
+      chosen: chosen ? { id: chosen.id, name: chosen.name, kind: chosen.kind, detail: chosen.detail ?? null } : null,
+      engines: engines.map(engine => ({
+        id: engine.id,
+        name: engine.name,
+        kind: engine.kind,
+        webgpu: engine.webgpu ?? null,
+        reason: engine.reason ?? null,
+        installSizeMb: engine.installSizeMb ?? 0,
+      })),
+      checkedAt: new Date().toISOString(),
+    }
+    return engineCache
+  })
+
   orca.panels.handle('profile.set', async ({ profile }) => {
     const { writeState } = await lib('profiles')
     if (!['auto', 'full', 'eco', 'still'].includes(profile)) throw new Error(`unknown profile ${profile}`)
