@@ -10,7 +10,7 @@
   "license": "MIT",
   "credit": "Ocean engine from https://github.com/d-dev0101/open-sea-skin (MIT)",
   "bases": ["dark", "light"],
-  "background": { "opacity": 0.6, "size": "cover", "position": "center" },
+  "background": { "opacity": 0.9, "size": "cover", "position": "center" },
   "tokens": {
     "dark": {
       "--background": "#06202c",

@@ -367,6 +367,7 @@ async function load() {
   renderProfiles()
   render()
   loadEngine().catch(() => {})
+  loadOpacity().catch(() => {})
   try {
     const catalogue = await ask('aerial.list', {})
     state.aerials = catalogue.assets
@@ -385,6 +386,41 @@ sheen = createSheen($('sheen'), { plain: window.matchMedia('(prefers-reduced-mot
 // Orca's panel frame does not load a nested iframe, so the live ocean is a
 // panel of its own. Nothing here can focus another panel — `commands.run` has
 // no action for it — so this says where it is rather than failing silently.
+/* ---- wallpaper strength ------------------------------------------------- */
+
+// The theme's own background opacity, which is the only one a plugin can set.
+// Orca's separate "Background Opacity" app setting is not in the plugin API at
+// all and still has to be below 1, or Orca drops the wallpaper entirely.
+async function loadOpacity() {
+  try {
+    const answer = await ask('wallpaper.opacity', {})
+    const value = answer.value ?? 0.9
+    $('opacity').value = String(value)
+    $('opacity-value').textContent = Number(value).toFixed(2)
+  } catch {
+    $('opacity-row').hidden = true
+  }
+}
+
+let opacityTimer = null
+$('opacity').addEventListener('input', () => {
+  const value = Number($('opacity').value)
+  $('opacity-value').textContent = value.toFixed(2)
+  // Dragging a slider fires continuously; only the value they settle on is
+  // worth a round trip to the worker.
+  clearTimeout(opacityTimer)
+  opacityTimer = setTimeout(async () => {
+    try {
+      await ask('wallpaper.opacity', { value })
+      $('note').className = 'note'
+      $('note').textContent = `壁纸显影 ${value.toFixed(2)}，按「应用」生效 / set to ${value.toFixed(2)}; press Apply to rebuild`
+    } catch (error) {
+      $('note').className = 'note warn'
+      $('note').textContent = `存不下 / could not save: ${error?.message ?? error}`
+    }
+  }, 220)
+})
+
 /* ---- baking ------------------------------------------------------------ */
 
 // A bake runs for minutes, so the worker hands back a job id immediately and

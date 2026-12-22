@@ -161,3 +161,48 @@ thing a panel will ever show for a remote image.
 You cannot scroll to it on the Appearance page. Search the settings for
 "Background Opacity"; it is a stepper, not a slider, and it defaults to 1. Until
 it is below 1 the wallpaper is completely invisible.
+
+## 不透明度：两个值，插件只能动一个
+
+Orca 里其实有**两个**不透明度，长期被当成一个，这是面板里「壁纸显影」滑块的由来。
+
+从 Orca 自己的渲染代码读出来的（`out/renderer/assets/App-B5k8l850.js` 与
+`client-B10OFFqy.css`，1.4.317）：
+
+```js
+// 应用主题背景的函数，第二个参数是 app 设置里的那个值
+P5e(j ? w : null, v)            // j = v < 1 && !_
+n.style.setProperty(`--orca-theme-background-opacity`, String(e.opacity ?? 1))
+n.style.setProperty(`--orca-theme-background-surface-opacity`, String(t))
+```
+
+```css
+--orca-theme-background-veil: color-mix(in srgb, var(--background)
+    calc(100% - var(--orca-theme-background-opacity) * 100%), transparent)
+```
+
+**一、主题自己的 `background.opacity`（插件能改）。** 它换算成一层「面纱」：按
+`1 − opacity` 的比例，把主题的背景色盖在壁纸上。所以 0.6 等于在海上糊了 40% 的纯色，
+看起来就是发灰、发白。1 是不盖，壁纸原样。我们的内置皮肤原来默认 0.6，这就是
+owner 说「看不出来背景」的直接原因之一；现在默认 0.9，面板里也能调。
+
+**二、Orca 设置里的「背景不透明度」（插件改不了）。** 它是界面表面的不透明度，
+而且是个开关：`j = v < 1`，只要它等于 1，Orca 直接把背景**整个移除**，
+壁纸再怎么调都不会出现。默认就是 1，所以不动它永远看不到壁纸。
+
+### 第二个值我试过哪些路，都不行
+
+- `orca.settings`（`settings:own`）。只能读写**插件自己声明的**设置，碰不到 Orca 的应用设置。
+- `appearance.apply`。参数是 `{ expectedRevision, app, terminal }`，只有主题颜色，
+  没有任何不透明度字段；它还明确拒绝 `background`。
+- `commands.run`。动作是一个写死的枚举（侧栏开关、历史前进后退、重命名那些），
+  里面没有任何打开设置或改设置的动作。
+- 插件类型声明里全文搜 `opacity`：**0 处命中**（`orca plugin types` 生成的
+  `orca-host` / `orca-worker` / `orca-frame` / `orca-services` 全部 .d.ts）。
+- URL scheme。Orca 注册了 `orca://`，但全部深链只有
+  `orca://bot/`、`orca://bots/share/`、`orca://pair`、`orca://plugins`、`orca://skills/share/`，
+  没有指向设置页的，所以也没法用 `shell.openExternal` 跳过去。
+- `orca settings` CLI：不存在这个命令。
+
+结论：**第二个值只能用户自己在 设置 → 背景不透明度 里改一次**，插件无论如何都替不了。
+面板能做的是把第一个值做成滑块（已做），并把第二个值要调到 1 以下这件事说清楚。

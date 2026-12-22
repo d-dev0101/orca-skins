@@ -19,6 +19,17 @@
       </div>
       <div class="progress" hidden id="progress"><i></i></div>
       <p class="note" id="note"></p>
+
+      <div class="control" id="opacity-row">
+        <label class="sub" for="opacity">壁纸显影 / Wallpaper strength
+          <b id="opacity-value">—</b>
+        </label>
+        <input id="opacity" type="range" min="0.3" max="1" step="0.05" value="0.9" />
+        <p class="note" id="opacity-note">越高壁纸越清楚：Orca 会按 (1 − 这个值) 在壁纸上盖一层界面底色。
+          推荐 0.85–0.95；低于 0.6 海就开始发灰。改完按「应用」生效。<br />
+          Higher shows more wallpaper: Orca paints (1 − this) of the theme's background
+          colour over it. 0.85–0.95 works well. Press Apply after changing it.</p>
+      </div>
     </section>
 
     <section class="glass card">

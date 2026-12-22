@@ -33,7 +33,10 @@ function normalizeSkin(raw, dir, origin) {
     license: raw.license ?? null,
     credit: raw.credit ?? null,
     bases: raw.bases ?? ['dark'],
-    background: { opacity: 0.6, size: 'cover', position: 'center', ...(raw.background ?? {}) },
+    // 0.9, not 0.6: Orca paints a veil of the theme's background colour over
+    // the wallpaper at (1 - opacity), so 0.6 was covering the picture with 40%
+    // flat colour. A little veil still helps body text; see src/build.mjs.
+    background: { opacity: 0.9, size: 'cover', position: 'center', ...(raw.background ?? {}) },
     // Stretch time for footage that moves faster than the pace budget. The
     // output frame rate is divided by the same factor, so no frame is ever
     // duplicated and nothing judders. See docs/pacing.md.

@@ -96,7 +96,7 @@ Then, in Orca:
 
 1. **Settings → Appearance → Theme.** The skins are in the Light theme and Dark theme
    pickers, grouped by Orca under **Orca Skins · 动态壁纸**. Pick one in each.
-2. **Set Background Opacity below 1** (0.5–0.7 looks good).
+2. **Set Background Opacity below 1** (**0.45–0.6** recommended; try 0.5 first).
 
 > ⚠️ **Skip step 2 and you will see nothing at all.** This is where people get stuck.
 > It defaults to **1** — a fully opaque interface — and the wallpaper is painted
@@ -208,6 +208,23 @@ wires up its own controls:
 
 Everything the original lets you adjust, adjustable here, through the original's own
 bindings.
+
+### Wallpaper strength (adjustable in the panel)
+
+The "Orca Skins" card has a **Wallpaper strength** slider.
+
+Orca paints a veil of the theme's background colour over the wallpaper at `1 − this
+value`, so higher shows more of the picture and 1 paints no veil at all. **0.85–0.95
+works well**; below 0.6 the sea visibly greys out. The built-in skins used to default to
+0.6, which is a large part of why the wallpaper could look like it had not applied — the
+default is now 0.9.
+
+Press Apply afterwards to rebuild. Rebuilding reinstalls the themes, which resets Orca's
+theme choice, so pick the skin again in Settings → Appearance.
+
+This is **not** the same value as Background Opacity above. That one is an Orca app
+setting controlling the interface surface, it removes the wallpaper entirely when it
+equals 1, and no plugin can reach it. This one belongs to the theme, and the plugin can.
 
 ### Apply as wallpaper
 

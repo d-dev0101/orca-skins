@@ -247,6 +247,22 @@ export default function activate(orca) {
     return oceanSettings
   })
 
+  // The one opacity a plugin can actually set. Orca's own Background Opacity
+  // is a separate app setting the plugin API does not reach; this is the
+  // theme's own value, which decides how much veil is painted over the
+  // wallpaper. See docs/orca-notes.md for what was tried.
+  orca.panels.handle('wallpaper.opacity', async ({ value } = {}) => {
+    const { readState, writeState } = await lib('profiles')
+    if (value === undefined) {
+      const state = await readState()
+      return { value: state.wallpaperOpacity ?? null, applied: true }
+    }
+    const number = Math.min(1, Math.max(0, Number(value)))
+    if (!Number.isFinite(number)) throw new Error(`not a number: ${value}`)
+    await writeState({ wallpaperOpacity: number })
+    return { value: number, applied: false }
+  })
+
   // ---- baking -----------------------------------------------------------
   //
   // A bake takes minutes, which is far longer than a panel request should be

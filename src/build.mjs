@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { paths } from './paths.mjs'
 import { PLUGIN_ID, PLUGIN_NAME, ENGINES_ORCA } from './constants.mjs'
 import { loadSkins, materialize, exists } from './skins.mjs'
-import { resolveProfile } from './profiles.mjs'
+import { resolveProfile, readState } from './profiles.mjs'
 import { run } from './media.mjs'
 
 const BASE_LABEL = { dark: { zh: '深色', en: 'Dark' }, light: { zh: '浅色', en: 'Light' } }
@@ -19,7 +19,28 @@ function themeTitle(skin, base) {
   return `${name}（${label.zh}）`
 }
 
-function themeFile(skin, base, built) {
+/**
+ * How strongly the wallpaper is painted, 0 to 1.
+ *
+ * Orca turns this into a veil of the theme's own background colour drawn over
+ * the wallpaper: `--orca-theme-background-veil: color-mix(in srgb,
+ * var(--background) calc(100% - var(--orca-theme-background-opacity) * 100%),
+ * transparent)`. So 1 is no veil and the wallpaper at full strength, and the
+ * old default of 0.6 was painting 40% of the background colour over the sea,
+ * which is what made it look washed out.
+ *
+ * This is the only opacity a plugin can set. Orca's own Background Opacity
+ * setting is separate, is not reachable from the plugin API, and must be below
+ * 1 or Orca removes the wallpaper entirely. See docs/orca-notes.md.
+ */
+function wallpaperOpacity(skin, override) {
+  const value = override ?? skin.background.opacity
+  const number = Number(value)
+  if (!Number.isFinite(number)) return skin.background.opacity
+  return Math.min(1, Math.max(0, number))
+}
+
+function themeFile(skin, base, built, override) {
   const theme = {
     schemaVersion: 1,
     base,
@@ -27,7 +48,7 @@ function themeFile(skin, base, built) {
     background: {
       path: `media/${skin.id}/poster.webp`,
       ...(built.loop ? { videoPath: `media/${skin.id}/loop.mp4` } : {}),
-      opacity: skin.background.opacity,
+      opacity: wallpaperOpacity(skin, override),
       size: skin.background.size,
       position: skin.background.position,
     },
@@ -53,6 +74,9 @@ export async function buildPlugin(options = {}) {
   const profile = options.profile ?? await resolveProfile(options.profileChoice)
   const outDir = options.outDir ?? paths.plugin
   const skins = (await loadSkins()).filter(skin => skin.enabled)
+  // One value for every skin: the panel's wallpaper-strength slider. Unset
+  // means each skin keeps whatever its own manifest asks for.
+  const opacityOverride = options.opacity ?? (await readState()).wallpaperOpacity ?? null
   const selected = options.only?.length ? skins.filter(skin => options.only.includes(skin.id)) : skins
 
   await rm(outDir, { recursive: true, force: true })
@@ -87,7 +111,7 @@ export async function buildPlugin(options = {}) {
       const id = `${skin.id}-${base}`
       await writeFile(
         join(outDir, 'themes', `${id}.json`),
-        `${JSON.stringify(themeFile(skin, base, result), null, 2)}\n`,
+        `${JSON.stringify(themeFile(skin, base, result, opacityOverride), null, 2)}\n`,
         'utf8',
       )
       themes.push({ id, title: themeTitle(skin, base), path: `themes/${id}.json` })
