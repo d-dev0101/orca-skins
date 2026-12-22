@@ -28,3 +28,6 @@
 10-aerial-not-downloaded.png
 11-aerial-ready-and-get.png
 12-theme-list-dark.png
+20-panel-engine-chrome.png
+22-panel-no-engine.png
+23-panel-orca-only.png

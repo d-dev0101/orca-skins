@@ -26,3 +26,18 @@ or simulated.
 模拟图在 [`../mockups/`](../mockups/)，文件名带 `-mockup`，图里有角标。两者不混放。
 
 Mockups live in [`../mockups/`](../mockups/), named `*-mockup.png` and badged. The two are kept apart.
+
+## 渲染引擎在面板里的三种样子 / The engine, three ways
+
+| 文件 | 状态 | 怎么来的 |
+| --- | --- | --- |
+| `20-panel-engine-chrome.png` | 探到 Chrome，按钮可用，写明「将使用：Google Chrome……一次重渲约 4 分钟」 | 这台机器的真实探测结果 |
+| `23-panel-orca-only.png` | 只有 Orca 自带：按钮置灰，说明它能跑 WebGPU 但不能用来烘焙 | **人为构造**：把 worker 那份 `detectEngines` 临时改成只返回 Orca，截完就还原 |
+| `22-panel-no-engine.png` | 一个都探不到：按钮置灰，红字说明 | **人为构造**，同上，返回空列表 |
+
+三张都是 `orca plugin shot` 从真实面板渲出来的，界面没有一个像素是画的——但后两张的**引擎状态**
+是构造出来的，因为这台机器上四个引擎全都能用，不构造就拍不到失败态。构造只动了已安装的那份
+副本，仓库里的源码没有改过，截完用 `orca-skins studio build` 还原并复验过探测恢复正常。
+
+`22` 那张比真实情况更极端一点：真机上探不到任何引擎时，列表里仍会有一条「Playwright 未安装」，
+面板会顺带给出安装提示；这里返回的是空列表，所以没有那句提示。

@@ -243,7 +243,10 @@ export async function detectEngines(options = {}) {
   const { findOrca } = await import('./orca.mjs')
   const orcaBin = await findOrca()
   if (orcaBin) {
-    const entry = { id: 'orca', kind: 'orca', name: 'Orca 自己的浏览器 / Orca\'s own browser', path: orcaBin, installSizeMb: 0 }
+    // A plain name on purpose: this gets interpolated into sentences that are
+    // themselves bilingual, and a name containing " / " turns them into nested
+    // slashes nobody can read. "Orca" works in both languages.
+    const entry = { id: 'orca', kind: 'orca', name: 'Orca', path: orcaBin, installSizeMb: 0 }
     if (probe) Object.assign(entry, await probeReliably(() => probeOrcaBrowser({ orcaBin })))
     results.push(entry)
   }
@@ -268,7 +271,7 @@ export async function detectEngines(options = {}) {
     results.push({
       id: 'playwright-missing',
       kind: 'playwright',
-      name: 'Playwright Chromium（未安装 / not installed）',
+      name: 'Playwright Chromium (not installed)',
       path: null,
       webgpu: null,
       installSizeMb: 400,
