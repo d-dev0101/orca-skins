@@ -209,6 +209,24 @@ wires up its own controls:
 Everything the original lets you adjust, adjustable here, through the original's own
 bindings.
 
+### Apply as wallpaper
+
+Set the sea to what you want in the panel, press "Apply as wallpaper", and it renders
+that exact set of values into a looping clip on this machine, registers it as a skin
+called "Open Sea (yours)" and installs it. Then pick it in Settings → Appearance.
+
+- **It does not block the panel.** A bake takes minutes, so the worker returns a job id
+  immediately and reports progress through events. The panel stays usable throughout and
+  the button itself becomes "Cancel".
+- **It can be cancelled.** Cancelling takes effect at once, the rendered frames are
+  thrown away, and your current theme is left alone.
+- **Failures say what happened.** No bakeable engine, an engine that will not start,
+  a missing ffmpeg — each one is written into the panel rather than leaving a button
+  that does nothing when pressed.
+- **The settings come from the live preview.** SEA STATE, TIME OF DAY and DRIFT as they
+  stand in the "Open Sea" tab are what gets baked: what you see is what you get.
+
+
 ## Importing your own wallpaper
 
 ```sh
@@ -432,6 +450,19 @@ said. A probe that genuinely answered "no WebGPU" is not retried — that is a r
 | Orca's own browser | ✓ `adapter=apple/metal-3 device=ok` | 0 |
 | Playwright Chromium (chromium-1248) | ✓ `adapter=apple/metal-3 device=ok` | 0 (already cached) |
 
+### The driver: playwright-core, not playwright
+
+The project depends on `playwright-core` (~14 MB to download, 16 MB unpacked, 125 files).
+It is the driver only: it **carries no browser and downloads none**, and drives whichever
+Chromium detection found already on the machine.
+
+It is not the same package as `playwright`, whose install *does* fetch browsers — the
+very 400 MB this avoids. If you see "playwright" in the dependencies, check which one.
+
+An Orca plugin may only load files inside itself, so `orca-skins studio build` copies the
+library into the panel plugin, which brings it to about 32 MB against Orca's 50 MB and
+2000-file limits.
+
 ### Pinning one
 
 Set an environment variable to an id from the table above, or to a kind
@@ -454,11 +485,10 @@ button is greyed out with the reason, rather than doing nothing when clicked.
 - **The plugin cannot switch themes for you.** Orca's `appearance.apply` publishes
   colours and explicitly refuses backgrounds, so switching goes through Settings.
 - **You set Background Opacity yourself**, for the same reason.
-- **"Re-bake the wallpaper from the current sliders" is not built yet.** Adjusting in
-  the panel is live, and the engine question behind it is settled — see
-  [Render engine](#render-engine-no-400-mb-download): a local Chrome or Orca's own
-  browser does it with no download. What is still missing is the bake itself; the button
-  currently reports which engine it would use.
+- **Baking needs a local Chrome, Edge or Chromium.** Orca's own browser answers the
+  WebGPU probe, but it is an Electron app already running rather than a Chromium binary
+  that can be launched, so it cannot drive a bake. With no bakeable engine the button is
+  greyed out and says so. Still no 400 MB download.
 - **ffmpeg is required.** macOS's own `avconvert` cannot crop, cap the bitrate and drop
   the audio track in one pass.
 - **Multi-frame HEIC resolution is capped by ffmpeg** (tile grids often decode at

@@ -208,10 +208,14 @@ export default function activate(orca) {
     if (engineCache && !refresh) return engineCache
     const { detectEngines, chooseEngine, ENGINE_BAKE_MINUTES } = await lib('engine')
     const engines = await detectEngines({ probe: true })
-    const { chosen, prefer, overrideIgnored } = await chooseEngine({ engines })
+    const { chosen, prefer, overrideIgnored, fellBack } = await chooseEngine({ engines })
     engineCache = {
       prefer: prefer ?? null,
       overrideIgnored: overrideIgnored ?? null,
+      fellBack: fellBack ?? null,
+      // Answering the WebGPU probe and being able to drive a bake are not the
+      // same thing: Orca's own browser does the first and not the second.
+      canBake: chosen ? chosen.kind !== 'orca' : false,
       chosen: chosen ? {
         id: chosen.id,
         name: chosen.name,
@@ -230,6 +234,156 @@ export default function activate(orca) {
       checkedAt: new Date().toISOString(),
     }
     return engineCache
+  })
+
+  // The live ocean runs in its own panel (Orca's panel frame will not load a
+  // nested iframe), so the sliders the user is actually looking at are not in
+  // the same document as the Apply button. That panel reports them here.
+  let oceanSettings = { sea: '45', time: '55', drift: false }
+  orca.panels.handle('ocean.settings', async (next = {}) => {
+    if (next.sea !== undefined) oceanSettings.sea = String(next.sea)
+    if (next.time !== undefined) oceanSettings.time = String(next.time)
+    if (next.drift !== undefined) oceanSettings.drift = next.drift === true
+    return oceanSettings
+  })
+
+  // ---- baking -----------------------------------------------------------
+  //
+  // A bake takes minutes, which is far longer than a panel request should be
+  // held open, so `bake.start` returns a job id straight away and the work
+  // reports itself through events. The panel stays live the whole time and can
+  // cancel.
+  let bakeJob = null
+
+  function postBake(event, payload) {
+    try { orca.panels.post(event, payload) } catch (error) { orca.log(`bake: could not post ${event}: ${error?.message ?? error}`) }
+  }
+
+  orca.panels.handle('bake.status', async () => (bakeJob
+    ? { running: true, jobId: bakeJob.id, engine: bakeJob.engine, phase: bakeJob.phase, message: bakeJob.message, fraction: bakeJob.fraction }
+    : { running: false }))
+
+  orca.panels.handle('bake.cancel', async ({ jobId } = {}) => {
+    if (!bakeJob) return { cancelled: false, reason: 'nothing is baking' }
+    if (jobId && jobId !== bakeJob.id) return { cancelled: false, reason: 'that job is not the one running' }
+    bakeJob.controller.abort()
+    return { cancelled: true, jobId: bakeJob.id }
+  })
+
+  orca.panels.handle('bake.start', async (request = {}) => {
+    if (bakeJob) throw new Error('a bake is already running; cancel it first')
+
+    const { join, dirname } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const here = dirname(fileURLToPath(import.meta.url))
+    // The plugin vendors the ocean engine, so baking needs no checkout of the
+    // Open Sea project.
+    const siteDir = join(here, '..', 'panel', 'ocean')
+
+    const { resolveBakeEngine } = await lib('bake')
+    // Resolved up front so an unbakeable machine fails here, in the response to
+    // the click, rather than minutes later in an event.
+    const engine = await resolveBakeEngine(null)
+
+    const id = `bake-${Date.now().toString(36)}`
+    const controller = new AbortController()
+    bakeJob = { id, controller, engine: engine.name, phase: 'starting', message: 'starting', fraction: 0 }
+
+    const settings = {
+      sea: String(request.sea ?? oceanSettings.sea),
+      time: String(request.time ?? oceanSettings.time),
+      drift: (request.drift ?? oceanSettings.drift) === true,
+      width: Number(request.width ?? 1920),
+      height: Number(request.height ?? 1080),
+      fps: Number(request.fps ?? 24),
+      seconds: Number(request.seconds ?? 36),
+    }
+
+    // Deliberately not awaited: this is the whole point of the job id.
+    ;(async () => {
+      const started = Date.now()
+      try {
+        const { bakeOcean } = await lib('bake')
+        const { paths } = await lib('paths')
+        const { mkdir, writeFile } = await import('node:fs/promises')
+
+        const skinId = 'open-sea-custom'
+        const skinDir = join(paths.skins, skinId)
+        const assetsDir = join(skinDir, 'assets')
+        await mkdir(assetsDir, { recursive: true })
+
+        const result = await bakeOcean({
+          ...settings,
+          siteDir,
+          outDir: assetsDir,
+          name: skinId,
+          engine,
+          signal: controller.signal,
+          onProgress: ({ phase, message, fraction }) => {
+            if (!bakeJob) return
+            bakeJob.phase = phase
+            bakeJob.message = message ?? bakeJob.message
+            if (typeof fraction === 'number') bakeJob.fraction = fraction
+            postBake('bake.progress', { jobId: id, phase, message, fraction })
+          },
+        })
+
+        postBake('bake.progress', { jobId: id, phase: 'install', message: '注册皮肤 / registering the skin' })
+        await writeFile(join(skinDir, 'skin.json'), `${JSON.stringify({
+          schemaVersion: 1,
+          id: skinId,
+          name: { zh: '开放海（自定）', en: 'Open Sea (yours)' },
+          description: {
+            zh: `在面板里调出来的海，于本机渲染。SEA STATE ${settings.sea}，TIME OF DAY ${settings.time}。`,
+            en: `The sea as you set it in the panel, rendered on this machine. SEA STATE ${settings.sea}, TIME OF DAY ${settings.time}.`,
+          },
+          author: 'you',
+          license: 'MIT',
+          credit: 'Ocean engine from https://github.com/d-dev0101/open-sea-skin (MIT)',
+          bases: ['dark', 'light'],
+          background: { opacity: 0.4, size: 'cover', position: 'center' },
+          source: { kind: 'bundled', image: `assets/${skinId}.webp`, video: `assets/${skinId}.mp4` },
+          bakedAt: new Date().toISOString(),
+          bakedWith: { engine: result.engine, ...settings },
+        }, null, 2)}\n`, 'utf8')
+
+        // Rebuild and reinstall so the new skin is switchable straight away
+        // rather than after the user goes and presses Apply themselves.
+        postBake('bake.progress', { jobId: id, phase: 'install', message: '安装主题 / installing the theme' })
+        const { buildPlugin } = await lib('build')
+        const { readState } = await lib('profiles')
+        const { validatePlugin, installPlugin, pluginSystemOn } = await lib('orca')
+        const state = await readState()
+        const built = await buildPlugin({ profileChoice: state.profile ?? 'auto', onProgress: () => {} })
+        await pluginSystemOn()
+        const validated = await validatePlugin(built.outDir)
+        if (validated.code !== 0) throw new Error(validated.parsed?.error?.message ?? 'plugin validation failed')
+        const installed = await installPlugin(built.outDir)
+        if (installed.code !== 0) throw new Error(installed.parsed?.error?.message ?? 'install failed')
+
+        postBake('bake.done', {
+          jobId: id,
+          skinId,
+          engine: result.engine,
+          video: result.video,
+          seconds: result.seconds,
+          bytes: result.bytes,
+          themes: built.themes.length,
+          tookMs: Date.now() - started,
+        })
+      } catch (error) {
+        if (error?.cancelled || controller.signal.aborted) {
+          postBake('bake.cancelled', { jobId: id, tookMs: Date.now() - started })
+        } else {
+          orca.log(`bake failed: ${error?.stack ?? error}`)
+          postBake('bake.failed', { jobId: id, message: String(error?.message ?? error), tookMs: Date.now() - started })
+        }
+      } finally {
+        bakeJob = null
+      }
+    })()
+
+    return { jobId: id, engine: engine.name, settings }
   })
 
   orca.panels.handle('profile.set', async ({ profile }) => {

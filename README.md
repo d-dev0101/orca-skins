@@ -264,6 +264,17 @@ Orca 自带的那个仍然是兜底的地板：装了 Orca 就一定有它，所
 | Orca 自己的浏览器 | ✓ `adapter=apple/metal-3 device=ok` | 0 |
 | Playwright Chromium (chromium-1248) | ✓ `adapter=apple/metal-3 device=ok` | 0（已在缓存里） |
 
+### 驱动库：playwright-core，不是 playwright
+
+仓库依赖 `playwright-core`（约 14 MB 下载 / 16 MB 解包，125 个文件）。它只是驱动，
+**不带任何浏览器，也不会下载任何浏览器**——它驱动的是上面探测到的、本机已有的那个 Chromium。
+
+这和 `playwright` 是两个包：`playwright` 装的时候会去取浏览器，那正是我们要避开的 400 MB。
+`playwright-core` 不会。看到依赖里有 playwright 字样时请看清是哪一个。
+
+Orca 的插件只能加载自己目录里的文件，所以 `orca-skins studio build` 会把这个库复制进面板插件
+（插件因此约 32 MB，Orca 的上限是 50 MB / 2000 文件）。
+
 ### 想固定用某一个
 
 设环境变量，值是上表的 id 或者类别（`browser` / `orca` / `playwright`）：
@@ -303,6 +314,20 @@ ORCA_SKINS_ENGINE=chrome node tools/engine/detect.mjs   # 固定用 Chrome
 - 拖拽轨道旋转、滚轮缩放、阻尼 0.06、极角限制
 
 也就是说原版里能调的，面板里一个不少，而且是原版自己的绑定。
+
+### 应用为壁纸
+
+面板里把海调成你要的样子，按「应用为壁纸」，它就在本机把那一组参数渲成循环片，
+注册成一套叫「开放海（自定）」的皮肤并装好，之后到 设置 → 外观 里选它即可。
+
+- **不会卡住面板。** 烘焙要几分钟，所以 worker 立刻返回一个任务号，之后用事件汇报进度，
+  面板全程可用，按钮本身变成「取消」。
+- **可取消。** 取消是立刻生效的，已经渲的帧直接丢掉，不会动你当前的主题。
+- **失败说人话。** 探不到能烘焙的引擎、引擎中途起不来、ffmpeg 不在，都会把原因写在面板上，
+  而不是让按钮点了没反应。
+- **参数从实时预览那一面板取。** 「Open Sea」标签页里的 SEA STATE / TIME OF DAY / DRIFT
+  就是烘焙用的值——所见即所得。
+
 
 ## 导入你自己的壁纸
 
@@ -424,10 +449,9 @@ node tools/scene/render.mjs --scene scenes/aurora --name aurora     # 烘焙
 - **插件不能替你切主题。** Orca 的 `appearance.apply` 只能下发颜色，明确拒绝背景，
   所以切换必须走 设置 → 外观。
 - **Background Opacity 要自己调**，同样的原因。
-- **「按当前滑块参数重新烘焙壁纸」还没做。** 面板里调参数是实时的，
-  它背后的引擎问题已经解决——见[渲染引擎](#渲染引擎不用下-400-mb)，本机 Chrome 或
-  Orca 自带的浏览器都能渲，一个字节都不用下。缺的是烘焙本身；
-  按钮目前只报告将要使用哪个引擎。
+- **烘焙要本机装了 Chrome、Edge 或 Chromium。** Orca 自己的浏览器能答 WebGPU 探测，
+  但它是一个已经在跑的 Electron 应用，不是一个能被拉起来的 Chromium 二进制，所以不能用来烘焙。
+  探不到可烘焙的引擎时按钮置灰并说明。仍然不需要下 400 MB。
 - **需要 ffmpeg。** macOS 自带的 `avconvert` 没法一次做到裁剪、限码率和去音轨。
 - **多帧 HEIC 的分辨率受 ffmpeg 限制**（tile grid 常常只解到 1024 px），
   静态图会优先用 `sips` 取全分辨率。

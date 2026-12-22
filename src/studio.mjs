@@ -5,8 +5,9 @@
 // `plugin/` is copied as it is and `src/*.mjs` lands in `worker/lib/`, which
 // keeps one copy of the logic in the repository and one at install time.
 import { cp, mkdir, readdir, rm, writeFile, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { paths, repoRoot } from './paths.mjs'
+import { exists } from './skins.mjs'
 
 export const STUDIO_ID = 'skin-studio'
 
@@ -35,6 +36,18 @@ export async function buildStudio(options = {}) {
     await cp(join(repoRoot, 'src', name), join(lib, name))
     copied.push(name)
   }
+  // The render driver. An Orca plugin may only load files inside itself, so a
+  // bake cannot reach the repository's node_modules — it travels in the bundle.
+  // This is the driver only: no browser ships here and none is downloaded, it
+  // drives a Chromium already on the machine. ~16 MB against Orca's 50 MB cap.
+  const driver = join(repoRoot, 'node_modules', 'playwright-core')
+  const vendor = join(out, 'worker', 'vendor', 'playwright-core')
+  if (await exists(driver)) {
+    await mkdir(dirname(vendor), { recursive: true })
+    await cp(driver, vendor, { recursive: true })
+    copied.push('vendor/playwright-core')
+  }
+
   await writeFile(join(lib, 'README.md'),
     '# 自动复制，不要手改 / Copied, do not edit\n\n' +
     '这些文件由 `orca-skins studio build` 从仓库的 `src/` 复制过来。' +

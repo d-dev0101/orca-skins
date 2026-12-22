@@ -105,16 +105,33 @@ jobs:
             fi
           done
           echo "✓ macOS skins ship recipes and our own placeholder only"
-      - name: No macOS-derived preview may be committed
+      - name: Every committed screenshot has been looked at
         run: |
           set -e
+          # The rule is "no Apple or macOS wallpaper imagery in the repository",
+          # and no filename pattern can see that: the same Aerial panel is fine
+          # with our grey placeholders and a copyright problem once real Apple
+          # snapshots load into it. So each screenshot is listed by hand in
+          # docs/screenshots/ALLOWED.txt after someone opens it and looks.
+          allow=docs/screenshots/ALLOWED.txt
+          fail=0
           for file in docs/screenshots/*.png; do
             [ -e "$file" ] || continue
-            case "$(basename "$file")" in
-              open-sea-*.png) echo "✓ $file (rendered from our own media)" ;;
-              *) echo "✗ $file is derived from a system wallpaper; do not commit it"; exit 1 ;;
-            esac
+            name=$(basename "$file")
+            if grep -qxF "$name" "$allow"; then
+              echo "✓ $name"
+            else
+              echo "✗ $name is not in $allow — open it, check there is no Apple or system wallpaper imagery in it, then add it"
+              fail=1
+            fi
           done
+          for name in $(grep -vE '^\s*#|^\s*$' "$allow"); do
+            if [ ! -e "docs/screenshots/$name" ]; then
+              echo "✗ $name is listed in $allow but does not exist; remove the line"
+              fail=1
+            fi
+          done
+          [ "$fail" -eq 0 ]
 
       - name: Every bundled clip fits Orca's limits
         run: |

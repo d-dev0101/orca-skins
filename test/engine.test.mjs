@@ -87,3 +87,16 @@ test('an inconclusive probe is retried once; a real "no" is not', async () => {
   assert.equal(calls, 2)
   assert.equal(caught.retried, true)
 })
+
+test('says so when it had to fall back off the preferred kind', async () => {
+  const CHROME_BROKEN = { ...CHROME, webgpu: false }
+  const fell = await pick([CHROME_BROKEN, ORCA])
+  assert.equal(fell.chosen.id, 'orca')
+  assert.match(fell.fellBack.reason, /could not answer the WebGPU probe/)
+
+  const none = await pick([ORCA])
+  assert.match(none.fellBack.reason, /no Chromium browser is installed/)
+
+  const fine = await pick([CHROME, ORCA])
+  assert.equal(fine.fellBack, null, 'being on the preferred engine is not a fallback')
+})

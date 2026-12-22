@@ -188,6 +188,9 @@ export async function findPlaywrightChromium() {
  */
 export const ENGINE_RANK = { browser: 0, orca: 1, playwright: 2 }
 
+/** The kind we would rather be on; anything else counts as having fallen back. */
+export const PREFERRED_KIND = 'browser'
+
 /**
  * How long one full bake takes per engine kind: 864 frames, 1920x1080, 24 fps,
  * on an 18-core Apple Silicon Mac.
@@ -303,5 +306,21 @@ export async function chooseEngine(options = {}) {
     if (wanted) chosen = wanted
     else overrideIgnored = prefer
   }
-  return { chosen, engines, prefer: prefer ?? null, overrideIgnored }
+
+  // Say so when what we landed on is not the first choice. Without this the
+  // silent fallback is *too* silent: a machine quietly running three times
+  // slower looks identical to one that is not.
+  let fellBack = null
+  if (chosen && chosen.kind !== PREFERRED_KIND) {
+    const better = engines.filter(engine => (ENGINE_RANK[engine.kind] ?? 9) < (ENGINE_RANK[chosen.kind] ?? 9))
+    const blocked = better.find(engine => engine.webgpu !== true)
+    fellBack = {
+      to: chosen.name ?? chosen.id,
+      reason: blocked
+        ? `${blocked.name ?? blocked.id} 答不出 WebGPU / ${blocked.name ?? blocked.id} could not answer the WebGPU probe`
+        : '本机没装 Chrome、Edge 或 Chromium / no Chromium browser is installed here',
+    }
+  }
+
+  return { chosen, engines, prefer: prefer ?? null, overrideIgnored, fellBack }
 }

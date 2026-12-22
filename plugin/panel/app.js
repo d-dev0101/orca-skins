@@ -316,7 +316,15 @@ async function loadEngine() {
   try {
     const answer = await ask('engine.detect', {})
     state.engine = answer
-    if (answer.chosen) {
+    if (answer.chosen && !answer.canBake) {
+      // It can render a probe but cannot be launched to bake with. Saying so
+      // beats a button that looks live and then fails minutes in.
+      button.disabled = true
+      note.className = 'note warn'
+      note.textContent = `只探测到 ${answer.chosen.name}，它能跑 WebGPU 但不能用来烘焙。`
+        + '装一个 Chrome、Edge 或 Chromium 即可（都不用下 400 MB 的 Playwright）'
+        + ` / ${answer.chosen.name} can run WebGPU but cannot be driven to bake; install Chrome, Edge or Chromium`
+    } else if (answer.chosen) {
       button.disabled = false
       note.className = 'note'
       // The name here is whatever detection actually picked, never a fixed
@@ -326,6 +334,12 @@ async function loadEngine() {
       const cost = bake ? `，一次重渲约 ${bake.minutes} 分钟${bake.measured ? '' : '（估计）'}` : ''
       note.textContent = `将使用：${answer.chosen.name}（已在本机，无需下载）${cost}`
         + ` / will use ${answer.chosen.name}, already here`
+      if (answer.fellBack) {
+        // Not the first choice, and the user should be able to see that rather
+        // than just wonder why a bake takes three times as long.
+        note.className = 'note warn'
+        note.textContent = `没用上首选引擎，改用 ${answer.fellBack.to}${cost}。原因：${answer.fellBack.reason}`
+      }
       if (answer.overrideIgnored) {
         note.className = 'note warn'
         note.textContent = `指定的 ${answer.overrideIgnored} 不可用，已回落到 ${answer.chosen.name}${cost}`
@@ -371,12 +385,84 @@ sheen = createSheen($('sheen'), { plain: window.matchMedia('(prefers-reduced-mot
 // Orca's panel frame does not load a nested iframe, so the live ocean is a
 // panel of its own. Nothing here can focus another panel — `commands.run` has
 // no action for it — so this says where it is rather than failing silently.
-$('rebake').addEventListener('click', () => {
-  // Wired to the engine check; the bake itself is the next piece of work.
+/* ---- baking ------------------------------------------------------------ */
+
+// A bake runs for minutes, so the worker hands back a job id immediately and
+// reports itself through events. Nothing here waits on it; the panel stays
+// usable and the button becomes a cancel.
+let bakeJobId = null
+
+function setBaking(on) {
+  bakeJobId = on ? bakeJobId : null
+  const button = $('rebake')
+  button.disabled = false
+  button.textContent = on
+    ? '取消烘焙 / Cancel'
+    : '应用为壁纸 / Apply as wallpaper'
+  $('apply').disabled = on
+  $('refresh').disabled = on
+  if (!on) setProgress(0)
+}
+
+async function startBake() {
   $('note').className = 'note'
-  $('note').textContent = state.engine?.chosen
-    ? `会用 ${state.engine.chosen.name} 在本机重渲当前参数 / would re-render locally with ${state.engine.chosen.name}`
-    : '没有可用的渲染引擎 / no usable render engine'
+  $('note').textContent = '准备中… / preparing…'
+  try {
+    const answer = await ask('bake.start', {})
+    bakeJobId = answer.jobId
+    setBaking(true)
+    $('note').textContent = `用 ${answer.engine} 渲染 SEA ${answer.settings.sea} · TIME ${answer.settings.time}`
+      + ` / rendering with ${answer.engine}`
+  } catch (error) {
+    // Everything that can be known before the work starts — no engine, a bake
+    // already running — fails here, in the click, with its own words.
+    $('note').className = 'note warn'
+    $('note').textContent = `开始不了 / could not start: ${error?.message ?? error}`
+    setBaking(false)
+  }
+}
+
+async function cancelBake() {
+  $('note').textContent = '取消中… / cancelling…'
+  try { await ask('bake.cancel', { jobId: bakeJobId }) } catch { /* the event tells us either way */ }
+}
+
+$('rebake').addEventListener('click', () => {
+  if (bakeJobId) cancelBake()
+  else startBake()
+})
+
+orca.plugin.on('bake.progress', (payload) => {
+  if (payload.jobId !== bakeJobId) return
+  if (typeof payload.fraction === 'number') setProgress(payload.fraction)
+  if (payload.message) {
+    $('note').className = 'note'
+    $('note').textContent = payload.message
+  }
+})
+
+orca.plugin.on('bake.done', (payload) => {
+  if (payload.jobId !== bakeJobId) return
+  setBaking(false)
+  $('note').className = 'note'
+  const minutes = (payload.tookMs / 60000).toFixed(1)
+  $('note').textContent = `壁纸好了：${payload.skinId}，${payload.engine} 渲了 ${minutes} 分钟。`
+    + `到 设置 → 外观 里选「开放海（自定）」/ baked in ${minutes} min; pick "Open Sea (yours)" in Settings → Appearance`
+  load().catch(() => {})
+})
+
+orca.plugin.on('bake.failed', (payload) => {
+  if (payload.jobId !== bakeJobId) return
+  setBaking(false)
+  $('note').className = 'note warn'
+  $('note').textContent = `烘焙失败 / bake failed: ${payload.message}`
+})
+
+orca.plugin.on('bake.cancelled', (payload) => {
+  if (payload.jobId !== bakeJobId) return
+  setBaking(false)
+  $('note').className = 'note'
+  $('note').textContent = '已取消，没有改动任何主题 / cancelled; no theme was changed'
 })
 
 $('open-ocean').addEventListener('click', () => {

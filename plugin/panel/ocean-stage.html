@@ -112,5 +112,33 @@
   </div>
 
   <script type="module" src="./ocean/ocean.js"></script>
+  <script type="module">
+    // Report the engine's own controls to the worker, so "Apply as wallpaper"
+    // in the other panel can bake exactly what is on screen here. The engine
+    // owns these inputs; this only reads them, and only after it has wired
+    // them up. Nothing here writes to the engine.
+    const read = () => ({
+      sea: document.getElementById('sea-state')?.value ?? '45',
+      time: document.getElementById('time-of-day')?.value ?? '55',
+      drift: document.getElementById('drift')?.checked === true,
+    })
+
+    let last = null
+    const report = async () => {
+      const next = JSON.stringify(read())
+      if (next === last) return
+      last = next
+      try { await orca.plugin.request('ocean.settings', JSON.parse(next)) } catch { /* the panel is still useful without this */ }
+    }
+
+    for (const id of ['sea-state', 'time-of-day', 'drift']) {
+      const element = document.getElementById(id)
+      if (element) element.addEventListener('input', () => { report() })
+    }
+    // The engine sets its starting values after this script runs, so send one
+    // opening snapshot rather than leaving the worker with nothing until the
+    // user happens to touch a slider.
+    setTimeout(report, 2500)
+  </script>
 </body>
 </html>
